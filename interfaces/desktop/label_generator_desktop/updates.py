@@ -1,6 +1,6 @@
 """Updates for installed desktop copies.
 
-A packaged application has no package manager to tell staff that a newer build
+A packaged application has no package manager to tell users that a newer build
 exists, so it reads a small JSON manifest published beside its releases. The
 manifest names the newest version and, for each platform, the zip that holds it:
 
@@ -19,7 +19,7 @@ zips live in one place, an https address or a folder (a plain path or a file://
 address), and the application is given that place once, when it is assembled.
 
 The check is off unless a manifest address is configured, never raises, and never
-blocks label work. When the manifest carries a zip for the running platform, the
+blocks label work. When the manifest lists a zip for the running platform, the
 interface offers "Install and restart": the zip is downloaded, checked against
 its sha256, unpacked and staged beside the last working version. The launcher
 activates it once the new interface opens.
@@ -302,7 +302,7 @@ class Updater:
             archive.unlink()
             shutil.rmtree(self.stage / "unpacked")
             recovery.write_marker(self.stage / "version", self.info.latest)
-        except Exception as exc:  # reported to the person, never raised into the service
+        except Exception as exc:  # reported to the user, never raised into the service
             if created:
                 shutil.rmtree(self.stage, ignore_errors=True)
             self._set("error", say("desktop.update_failed", reason=exc))

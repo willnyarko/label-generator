@@ -84,7 +84,7 @@ title = "Placeholder box number"
 text = "The generator used {sentinel} as a placeholder on at least one label. Before printing, search the generated Word labels for {sentinel}."
 fix = """If no physical box is expected, skip any labels you don’t need. You can remove the placeholder from any label you plan to use.
 
-If you know the correct box number, you can enter it directly on the Word labels for this print run. To carry the correction into future runs, update the box number in ArchivesSpace or the bulk import spreadsheet and generate the labels again."""
+If you know the correct box number, you can enter it directly on the Word labels for this print run. To keep the correction in future runs, update the box number in ArchivesSpace or the bulk import spreadsheet and generate the labels again."""
 
 [notices.missing-identity]
 number = 303

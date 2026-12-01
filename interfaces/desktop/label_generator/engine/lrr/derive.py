@@ -283,8 +283,8 @@ def _project_ancestors(ancestors: list[YcarComponent]) -> list[str]:
 def _ancestor_title(component: YcarComponent) -> str:
     """One ancestor's title as a label prints it."""
     title = component.title_display()
-    # A title that opens with "Series 1" or "Series IV" already carries its number; one
-    # such as "Series of lectures" still takes the lead.
+    # A title that opens with "Series 1" or "Series IV" already includes its number; one
+    # such as "Series of lectures" still receives the prefix.
     numbered = re.match(r"series\s+([0-9]+|[ivxlcdm]+)\b", title, flags=re.IGNORECASE)
     if (component.level or "").lower() != "series" or not component.unitid or numbered:
         return title

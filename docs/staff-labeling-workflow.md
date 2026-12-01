@@ -22,13 +22,7 @@ flowchart LR
 
 ## Review the sheets before printing
 
-If the run stopped with Error 301 or produced labels with a note, see [How a label run ends and what to do next](label-run-outcomes.md).
-
-Open the Word files in Print Preview. Check that the collection details and numbers match the material, and that longer titles and dates fit. Read any notes from the run.
-
-If **Note 302** appears, search the Word sheets for **10001**. A single note can cover several placeholders. Keep any genuine box 10001. For an affected label, enter the known box number. If there is no physical box, omit an unnecessary label or remove the placeholder from a folder label you still need.
-
-For a one-time correction, save an edited copy of the Word sheet and review it again. To carry a correction into future labels and CSV rows, correct the spreadsheet or finding aid, export the revised file as needed, and generate again.
+Open the Word files in Print Preview. Check that the collection details and numbers match the material, and that longer titles and dates fit. Read any notes from the run. If the run stopped with Error 301, or produced labels with a note such as **Note 302** for a placeholder box `10001`, follow [How a label run ends and what to do next](label-run-outcomes.md).
 
 For examples of a partial run and a genuine box 10001 alongside a placeholder, see [Folder numbers and box indicators on labels](label-ready-record.md).
 

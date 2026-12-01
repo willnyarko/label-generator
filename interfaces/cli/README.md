@@ -25,7 +25,7 @@ code/
 └── config/                           wording, repositories, label sheets, box kinds and typography
 ```
 
-The documentation lives in `docs/`:
+The documentation is in `docs/`:
 
 ```text
 docs/

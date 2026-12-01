@@ -1,5 +1,5 @@
 {
-  "_note": "The following lists Yale Special Collections ArchivesSpace repositories that a collection can belong to. This file is read while a YCAR record is being built, to turn the repository number in a spreadsheet's resource URI into the name a reader sees, and to list the repositories a person can choose from. We configure this list according to current Yale ArchivesSpace instance configuration; therefore it is essentially data with respect to this project. It will be manually updated if any changes happen in Yale's ArchivesSpace repository numbering and naming.",
+  "_note": "The following lists Yale Special Collections ArchivesSpace repositories that a collection can belong to. This file is read while a YCAR record is being built, to turn the repository number in a spreadsheet's resource URI into the name a reader sees, and to list the repositories that can be chosen. We configure this list according to current Yale ArchivesSpace instance configuration; therefore it is essentially data with respect to this project. It will be manually updated if any changes happen in Yale's ArchivesSpace repository numbering and naming.",
   "schema": "repository-vocabulary-2",
   "repositories": [
     {"number": "2", "short": "YCBA-RBM", "long": "Yale Center for British Art, Rare Books and Manuscripts"},

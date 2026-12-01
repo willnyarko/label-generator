@@ -73,6 +73,7 @@ def preflight(path: Path) -> None:
     except OSError as exc:
         raise ValidationError("unreadable", path=path, reason=exc.strerror or exc) from exc
     if not first_byte:
-        # Left alone, an empty file fails later as "no labelable rows", which
-        # sends staff looking for missing containers in a file with no content.
+        # An empty file is stopped here because, further on, it would fail as
+        # "no labelable rows" and the user would look for missing containers in a file
+        # that has no content.
         raise ValidationError("empty_file", path=path)

@@ -1,5 +1,5 @@
 # The Avery sheets labels are printed on: how many labels, how big, and where
-# they sit on the page. All measures are in inches, taken from the legacy Word templates.
+# they are placed on the page. All measures are in inches, taken from the legacy Word templates.
 # (Note: A "twip" is a unit of measurement used in Microsoft Word for internal page
 # measurements. It is one twentieth of a point, so 1440 twips make one inch:
 # 1 point = 20 twips; 1 inch = 72 points; 72 × 20 = 1440 twips. We use legacy Yale

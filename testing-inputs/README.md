@@ -6,7 +6,7 @@
 - **Description:** Directory for test artifacts for the label generator tool.
 - **Note(s):** -
 
-This folder contains finding aids in EAD and CSV formats (real and synthetic). The number you see in a test artifact's name denotes the collection in scope. When artifacts share a number, it means they must produce identical labels:
+This folder contains real and synthetic finding aids in EAD and CSV. The number in each file name identifies the collection, and files that share a number must produce identical labels:
 
 - `test-1-*`: Robert Ashe papers
 - `test-2-*`: Offeibea family papers (synthetic)
@@ -20,11 +20,11 @@ In the file names, "numbered" and "unnumbered" refer to the component tags insid
 - numbered: `<c01>`, `<c02>` ... to `<c12>`
 - unnumbered: `<c>`
 
-Numbered components provide high visual clarity, making it easy to immediately see what level a component belongs to just by reading the tag name. Unnumbered components make editing easy and flexible: adding or removing layers of description does not require re-tagging, since every level uses the exact same `<c>` tag.
+Numbered tags show each component's level in the tag name itself. Unnumbered tags make editing simpler: every level uses the same `<c>`, so adding or removing a level needs no re-tagging.
 
-For more information about what to expect while using this program, see `expected/test-{number}.md`.
+The labels each collection should produce are listed in `expected/test-{number}.md`.
 
-For more information about numbered and unnumbered components, see [`<c01>` Component (First Level)](https://www.loc.gov/ead/tglib/elements/c01.html) and [`<c>` Component (Unnumbered)](https://www.loc.gov/ead/tglib/elements/c.html) in the Library of Congress EAD Tag Library.
+For more on numbered and unnumbered components, see [`<c01>` Component (First Level)](https://www.loc.gov/ead/tglib/elements/c01.html) and [`<c>` Component (Unnumbered)](https://www.loc.gov/ead/tglib/elements/c.html) in the Library of Congress EAD Tag Library.
 
 ```text
 testing-inputs/

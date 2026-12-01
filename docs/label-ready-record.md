@@ -18,4 +18,4 @@ Suppose the Photographs series gives box **10001** for folder 1. The Drawings se
 | Drawings only | Folders 1 and 2, both with the placeholder 10001 | Once |
 | Both series | All three folders, including both labels that read “Box 10001, Folder 1” | Once |
 
-Selecting by box number **10001** alone can include both series. When reviewing the Word sheets or CSV rows, use the series, title and source description to tell the folders apart. Keep the genuine box number. For a placeholder, check whether the material has a physical box before deciding what to print. [Staff workflow for reviewing and printing labels](staff-labeling-workflow.md)
+Selecting by box number **10001** alone can include both series. When reviewing the Word sheets or CSV rows, use the series, title and source description to tell the folders apart. Keep the genuine box number. For a placeholder, check whether the material has a physical box before deciding what to print. [Reviewing and printing labels](staff-labeling-workflow.md)

@@ -31,6 +31,6 @@ stateDiagram-v2
 
 ## If labels come with a note
 
-Read each note before printing. For **Note 302 (Placeholder box number)**, search the Word sheets for `10001` and check each occurrence against the source and the material. Keep a genuine box 10001. Replace a placeholder when you know the box number. If there is no physical box, skip an unnecessary label or remove the placeholder from a folder label you plan to print.
+Read each note before printing. For **Note 302 (Placeholder box number)**, search the Word sheets for `10001`, since one note can cover several placeholders, and check each occurrence against the source and the material. Keep a genuine box 10001. Replace a placeholder when you know the box number. If there is no physical box, skip an unnecessary label or remove the placeholder from a folder label you plan to print.
 
-For a one-time correction, edit a copy of the Word sheet and check it in Print Preview. To carry a correction into the CSV rows and future labels, correct the source, re-export it if needed, and generate again. [Staff workflow for reviewing and printing labels](staff-labeling-workflow.md)
+For a one-time correction, edit a copy of the Word sheet and check it in Print Preview. To keep a correction in the CSV rows and future labels, correct the source, re-export it if needed, and generate again. [Reviewing and printing labels](staff-labeling-workflow.md)

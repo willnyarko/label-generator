@@ -115,7 +115,7 @@ def _render_folder_regular(folders: list[FolderLRR], spec: dict) -> str:
 
 
 def _render_folder_left(folders: list[FolderLRR], spec: dict) -> str:
-    """Folder labels as pages that carry only each folder's left-hand label, two across, filled row by row."""
+    """Folder labels as pages that contain only each folder's left-hand label, two across, filled row by row."""
     cols, rows = spec["cols"], spec["rows"]
     per_page = cols * rows
     pages: list[str] = []

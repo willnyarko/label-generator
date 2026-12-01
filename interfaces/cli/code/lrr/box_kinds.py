@@ -7,10 +7,10 @@ Currently, boxes come in three physical shapes:
 - the tall flat box
 
 Yale uses Avery sheets for labels, and each shape uses a different sheet as set in ``config/box_kinds.toml``.
-The physical shape determines which Avery sheet is used and what the output file name would be. `auto` picks
-the shape from the container type which will have been recorded for the box in
-ArchivesSpace; there is also the option to choose one shape for all, and then staff can
-decide whether or not to edit on those.
+The physical shape determines which Avery sheet is used and what the output file name would be. In `auto` mode, the kind of
+container is taken from the container type recorded for it in ArchivesSpace. There's also
+an option to choose one type for all containers or boxes instead; you can then correct
+by hand any that is different.
 """
 
 from __future__ import annotations

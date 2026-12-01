@@ -5,7 +5,7 @@
   - Updated: 2026-11-24
 - **Description:** The rules the label generator applies between reading an input and writing labels: identity, hierarchies, choices, containerization, what gets labelled, output files, guarantees and notices.
 
-This document contains the rules (in descriptive prose) that the label generator system applies between reading an input source and writing an output label. Implementation files that apply the rules (as deterministic code) are in:
+These are the rules the label generator applies between reading an input and writing labels. The files that implement them:
 
 - `readers/detect.py` (notices)
 - `readers/ead.py` (identity, hierarchies, notices)
@@ -23,12 +23,12 @@ This document contains the rules (in descriptive prose) that the label generator
 
 ## A. Identity
 
-Certain EAD elements and spreadsheet fields allow us to know the unique identity context about the collections we're working with.
+These EAD elements and spreadsheet fields identify the collection.
 
 | Label field | From an EAD | From a bulk import spreadsheet |
 | --- | --- | --- |
-| Collection name | `<unittitle>` in the top-level `<did>` | Yale `collection_name` or a staff entry |
-| Call number | `<unitid>` in the top-level `<did>` | Yale `call_number`, native `collection_id`, or a staff entry |
+| Collection name | `<unittitle>` in the top-level `<did>` | Yale `collection_name` or a typed entry |
+| Call number | `<unitid>` in the top-level `<did>` | Yale `call_number`, native `collection_id`, or a typed entry |
 | Repository | `<repository>` in the top-level `<did>` | the supplied repository name or code, or the repository number in the resource URI (`/repositories/11/resources/12345`), matched against `config/repositories.json` |
 
 The guided CLI asks only for absent fields. Command arguments can supply or correct values for a run. Note 303 identifies each unavailable collection identity field that prints. Note 304 applies when a generated box label uses the repository placeholder. One recognizable CSV header row is enough. Permanent field codes, current display labels, and legacy Yale headers are accepted for the columns used by labeling.
@@ -44,7 +44,7 @@ flowchart LR
 
 ## B. Hierarchies
 
-Every folder sits somewhere in the hierarchy of its collection. The program keeps the full chain of ancestors above each terminal component, outermost first, and each link holds the ancestor's title. EAD and ArchivesSpace allow nesting up to twelve levels, and the EAD reader follows components to that depth.
+Every folder has a place in the hierarchy of its collection. The program keeps the full chain of ancestors above each terminal component, outermost first, and each link holds the ancestor's title. EAD and ArchivesSpace allow nesting up to twelve levels, and the EAD reader follows components to that depth.
 
 An ancestor at `@level="series"` in an EAD, or level type "series" in a spreadsheet, appears as `Series {N}. Title` when it has a `unitid`:
 
@@ -52,7 +52,7 @@ An ancestor at `@level="series"` in an EAD, or level type "series" in a spreadsh
 - Any other `unitid` prints as written, and a `unitid` that already begins with "Series" keeps a single "Series".
 - A title that already opens with "Series" and a number, such as `Series 1: Correspondence`, appears as exported.
 
-Every other ancestor, such as a subseries, shows its title only. A folder label carries the outermost ancestor as its series line, followed by the ancestors below it joined with " / ". A box label carries the first top-level ancestor among the folders it holds.
+Every other ancestor, such as a subseries, shows its title only. A folder label prints the outermost ancestor as its series line, followed by the ancestors below it joined with " / ". A box label prints the first top-level ancestor among the folders it holds.
 
 ```mermaid
 flowchart LR
@@ -71,7 +71,7 @@ After success the guided CLI offers Finish, Change settings for this file, and C
 
 ## D. Containerization
 
-Containers carry the physical side of a collection: the boxes on the shelf and the folders inside them. The program builds one row per physical folder and one per box, and each label comes from those rows.
+Containers describe the physical side of a collection: the boxes on the shelf and the folders inside them. The program builds one row per physical folder and one per box, and each label comes from those rows.
 
 ### Folder rows
 
@@ -111,14 +111,14 @@ Each physical folder takes one label: rows that name the same folder in the same
 
 The program settles the numbering scheme in this order:
 
-- **The file's own scheme.** Where the file carries folder numbers in two or more boxes, those numbers show the scheme. A number that appears in more than one box means numbering starts again in each box. One count with no repeats means it runs through the collection. That scheme applies, and no question comes up.
+- **The file's own scheme.** Where the file gives folder numbers in two or more boxes, those numbers show the scheme. A number that appears in more than one box means numbering starts again in each box. One count with no repeats means it runs through the collection. That scheme applies, and no question comes up.
 - **The user's choice.** Otherwise the user chooses per box or one count through the collection, as in C. User Choices.
 - **The first folder.** With one count through the collection and no folder numbers in the file, the count begins at the number the user supplies (1 by default), letting a new accession continue an older collection's count.
 
 When it assigns numbers:
 
 - **Scope.** Per-box numbering starts again in each box. Numbering through the collection runs in box order.
-- **After the file's numbers.** An unnumbered folder takes the next number after the highest one the file carries in its scope. Each folder in a scope thus has its own number.
+- **After the file's numbers.** An unnumbered folder takes the next number after the highest one the file gives in its scope. Each folder in a scope thus has its own number.
 - **Display prefix.** A value written as "Folder 3" reads as `3`.
 
 ### Box rows
@@ -147,7 +147,7 @@ With folders left off box labels, the box rows leave `FOLDER_COUNT`, `FIRST_FOLD
 
 ### Box label stock
 
-Each box goes to a label stock by its container type, unless the user chooses one kind of box for the whole run. The kinds, their sheets, the container types and the height threshold live in `config/box_kinds.toml`.
+Each box goes to a label stock by its container type, unless the user chooses one kind of box for the whole run. The kinds, their sheets, the container types and the height threshold are set in `config/box_kinds.toml`.
 
 | Stock | Chosen for |
 | --- | --- |
@@ -197,7 +197,7 @@ flowchart LR
 
 ## H. Notices
 
-Notices tell a user something they need to know about a file that they want to generate labels from. There is an **error** notice, which not only tells but actually stops the run and writes nothing because the program cannot proceed, and a mere **note**, which doesn't stop the run but alerts the user after the labels have been made, before they print. The rule for any new notice: **stop the run only when no useful label could come out, and otherwise add a note and go on.**
+Notices tell the user what they need to know about a file. An **error** stops the run and writes nothing; a **note** appears after the labels are made, before printing. The rule for any new notice: **stop the run only when no useful label could come out, and otherwise add a note and go on.**
 
 ```mermaid
 flowchart LR

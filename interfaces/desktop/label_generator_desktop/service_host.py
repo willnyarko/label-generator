@@ -44,7 +44,7 @@ class ServiceHost:
         """Choose where the service will listen; ``port=None`` takes any free port."""
         self.host = host
         self.port = port or pick_free_port(host)
-        #: Rendered in the interface footer so that staff running a packaged
+        #: Rendered in the interface footer so that users running a packaged
         #: copy have somewhere to report a defect.
         self.feedback_url = feedback_url
         #: One line shown above the interface. A packaged application has no

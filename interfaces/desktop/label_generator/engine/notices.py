@@ -11,7 +11,7 @@ from label_generator.engine.models.ycar import YcarRecord
 
 @dataclass(frozen=True)
 class Notice:
-    """One notice, in the parts a person needs: its number and name, what happened and what to do."""
+    """One notice and its parts: number, name, what happened, and what to do."""
 
     number: int
     name: str

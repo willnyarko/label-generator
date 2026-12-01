@@ -195,7 +195,7 @@ def _report(analysis: AnalysisResult, result: PipelineResult, output: Path, labe
     print("\n" + say("cli.after.done"))
 
 
-# --- The questions, in the order a person meets them ------------------------------------------
+# --- The questions, in the order the user meets them -----------------------------------------
 # Each step is (applies, ask). ask records its answer on the run and returns None, or
 # returns BACK or QUIT; the second argument says whether there is a question to go back to.
 

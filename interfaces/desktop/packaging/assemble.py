@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assemble a self-contained Label Generator application for any supported platform.
 
-The application carries its own Python. A relocatable CPython distribution is fetched
+The application includes its own Python. A relocatable CPython distribution is fetched
 for the target, this application is installed into it as wheels resolved
 for that target, and a launcher is written for the platform's conventions. Nothing on
 the machine that runs the result needs Python, and nothing on the machine that builds
@@ -120,7 +120,7 @@ def resolve_distribution(operating_system: str, architecture: str) -> str:
             return upstream(entry["url"])
 
     # uv's index drops some platforms that python-build-standalone still publishes,
-    # macOS on Intel among them. Any sibling entry for the same version carries the
+    # macOS on Intel among them. Any sibling entry for the same version includes the
     # release tag, which is the only part of the URL that is not derivable.
     triple = {("macos", "x86_64"): "x86_64-apple-darwin",
               ("macos", "aarch64"): "aarch64-apple-darwin",
@@ -307,7 +307,7 @@ Run it
   {run_line}
 
 Keep the application in its extracted location and use the same launcher each time.
-The application carries Python and processes your collection files on this computer.
+The application includes Python and processes your collection files on this computer.
 If the native window is unavailable, the interface opens in your default browser.
 When an update is offered, select Install and restart and check the version in the
 reopened window. Save the labels you want to keep before closing the application.

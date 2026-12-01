@@ -39,8 +39,8 @@ def preflight(path: Path) -> None:
     except OSError as exc:
         raise InputError("cannot-open", path=path.name, reason=exc.strerror or exc) from exc
     if not first_byte:
-        # Left alone, an empty file fails later as "no labelable rows", which
-        # sends staff looking for missing containers in a file with no content.
+        # Without this check, an empty file would fail later with "no labelable rows",
+        # and the user would search for missing containers in a file that has no content.
         raise InputError("empty-file", path=path.name)
 
 

@@ -70,7 +70,7 @@ class IdentityRequest(BaseModel):
 
 
 class GenerateRequest(BaseModel):
-    """The choices a person made, sent with a request to write the labels."""
+    """The choices a user made, sent with a request to write the labels."""
     token: str
     labels: Optional[Labels] = None
     scope: Scope = "all"
@@ -98,7 +98,7 @@ def create_app(
     """Build the shared service application.
 
     ``feedback_url`` adds a "report a problem" link to the interface footer, so
-    that a member of staff running a packaged copy has somewhere to send a
+    that a user running a packaged copy has somewhere to send a
     defect without hunting for the project. It defaults to the
     ``LABEL_GENERATOR_FEEDBACK_URL`` environment variable, and no link is shown
     when neither is set.
@@ -401,7 +401,7 @@ def _clean(value: Optional[str]) -> Optional[str]:
 
 
 def _safe_name(name: str) -> str:
-    """Keep the staff-facing filename, including accents and cataloguing punctuation."""
+    """Keep the user-facing filename, including accents and cataloguing punctuation."""
     leaf = PureWindowsPath(name).name
     cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", leaf).rstrip(" .") or "input"
     return "_" + cleaned if PureWindowsPath(cleaned).is_reserved() else cleaned

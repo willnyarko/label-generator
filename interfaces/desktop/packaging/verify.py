@@ -40,7 +40,7 @@ def architectures_of(module: Path, operating_system: str) -> set:
 
     Shipping an Intel build to an Apple Silicon machine is a mistake a platform
     check alone does not catch, so the header is read rather than the file name.
-    A macOS wheel is often universal, carrying both architectures in one file, so
+    A macOS wheel is often universal, containing both architectures in one file, so
     this answers with a set rather than a single name.
     """
     raw = module.read_bytes()
@@ -94,7 +94,7 @@ def structural(payload: Path, target: str, operating_system: str) -> None:
     suffix = EXTENSION[operating_system]
     extensions = [p for p in (site_packages / "lxml").glob(f"*{suffix}")] if \
         (site_packages / "lxml").is_dir() else []
-    if check(bool(extensions), f"lxml carries compiled extension modules ({suffix})"):
+    if check(bool(extensions), f"lxml includes compiled extension modules ({suffix})"):
         wrong = []
         for module in extensions:
             with module.open("rb") as handle:
@@ -106,7 +106,7 @@ def structural(payload: Path, target: str, operating_system: str) -> None:
         seen = set()
         for module in extensions:
             seen |= architectures_of(module, operating_system)
-        check(wanted in seen, f"carries {wanted} code (headers say {', '.join(sorted(seen))})")
+        check(wanted in seen, f"contains {wanted} code (headers say {', '.join(sorted(seen))})")
 
     launcher = {
         "windows": payload / APP_NAME / f"{APP_NAME}.bat",
@@ -118,7 +118,7 @@ def structural(payload: Path, target: str, operating_system: str) -> None:
         check(launcher.stat().st_mode & 0o111 != 0, "launcher is executable")
     if operating_system == "macos":
         check((payload / f"{APP_NAME}.app" / "Contents" / "Info.plist").is_file(),
-              "bundle carries Info.plist")
+              "bundle contains Info.plist")
 
     record = next(payload.rglob("RUNTIME.json"), None)
     if check(record is not None, "RUNTIME.json records what this payload is"):
@@ -241,7 +241,7 @@ def main() -> int:
         return 1
     print("\nall checks passed")
     if not arguments.live:
-        print("Structural only. This says the payload is put together correctly and carries\n"
+        print("Structural only. This says the payload is put together correctly and contains\n"
               "the target's binaries. It says nothing about whether it runs; only that\n"
               "platform can show that.")
     return 0

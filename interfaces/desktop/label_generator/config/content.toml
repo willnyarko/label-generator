@@ -33,8 +33,9 @@ folder_sheet_title = "Folder labels"
 box_sheet_title = "Box labels"
 
 # --- Validation ---------------------------------------------------------------
-# One table per problem. `code` is what staff quote when they ask for help, so a
-# code never changes meaning and is never reused.
+# One table per problem. `code` is what a user such as a staff member would be
+# encouraged to quote when they ask for help about the tool. This is so that a code
+# stays durable about its meaning; never reused.
 
 [validation.not_a_file]
 code = "VAL-PRE-001"

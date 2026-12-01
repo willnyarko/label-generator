@@ -30,7 +30,7 @@ def _repository(entry: dict) -> Repository:
 
 
 def repositories() -> list[Repository]:
-    """Every known repository, in the order a person is offered them."""
+    """Every known repository, in the order shown in the choice list."""
     return [_repository(entry) for entry in _entries()]
 
 

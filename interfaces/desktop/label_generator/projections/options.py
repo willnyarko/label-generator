@@ -14,7 +14,7 @@ BoxFolderText = Literal["show", "omit"]
 
 @dataclass(frozen=True)
 class RenderOptions:
-    """The choices a person makes about how labels are laid out; every surface passes one of these."""
+    """The choices a user makes about how labels are laid out; every surface passes one of these."""
     folder_layout: FolderLayout = "regular"
     box_format: BoxFormatChoice = "auto"
     box_folder_text: BoxFolderText = "show"

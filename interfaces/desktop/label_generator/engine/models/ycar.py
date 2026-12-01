@@ -14,7 +14,7 @@ from label_generator.engine.content import say
 #: How a YCAR record's collection title or call number comes to hold its value.
 #:
 #: ``declared``  the source document states it in a resource-level field
-#: ``supplied``  a staff member typed it in
+#: ``supplied``  entered by hand when the label sheets were generated
 #: ``absent``    the source has nothing usable
 Provenance = Literal["absent", "declared", "supplied"]
 
@@ -63,7 +63,7 @@ class Extent:
 
 @dataclass
 class Container:
-    """A box or folder a component sits in, in ArchivesSpace's terms.
+    """The box or folder that houses a component, in ArchivesSpace's terms.
 
     ``indicator`` is the number or name written on the container ("3", "2-6");
     ``type`` is the kind of container the source names ("archive half legal").
@@ -140,7 +140,7 @@ class YcarRecord:
         call_number: Optional[str] = None,
         repository: Optional[Repository] = None,
     ) -> None:
-        """Overwrite the collection title, call number and repository with staff-supplied values.
+        """Overwrite the collection title, call number and repository with the values a user supplies.
 
         Blank values are ignored, so an empty answer never erases what the reader found.
         """
