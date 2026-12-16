@@ -229,7 +229,8 @@ def test_partial_runs_keep_full_rows_and_whole_box_descriptions(labels, scope, c
         upload_result = upload(client, GROUPED).json()
         assert upload_result["summary"]["box_choices"] == ["1", "1A", "2", "3"]
         assert upload_result["summary"]["aggregate_choices"] == ["Papers", None, "Papers"]
-        settings = {"token": upload_result["token"], "numbering": "continuous", "first_folder": 40}
+        settings = {"token": upload_result["token"], "numbering": "continuous", "first_folder": 40,
+                    "box_folder_text": "show"}
         full = client.post("/api/generate", json={**settings, "formats": ["excel", "word"]}).json()
         request = {**settings, "labels": labels, "scope": scope, "choices": choices}
         partial = client.post("/api/generate", json={**request, "formats": ["excel", "word", "html"]})

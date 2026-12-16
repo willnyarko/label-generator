@@ -80,7 +80,7 @@ class GenerateRequest(BaseModel):
     folder_generation: Literal["derive", "none"] = "derive"
     folder_layout: Literal["regular", "left"] = "regular"
     box_format: BoxFormatChoice = "auto"
-    box_folder_text: Literal["show", "omit"] = "show"
+    box_folder_text: Literal["show", "omit"] = "omit"
     collection: Optional[str] = None
     call_number: Optional[str] = None
     repository: Optional[str] = None
@@ -341,7 +341,7 @@ def create_app(
         folder_generation: Literal["derive", "none"] = "derive",
         folder_layout: Literal["regular", "left"] = "regular",
         box_format: BoxFormatChoice = "auto",
-        box_folder_text: Literal["show", "omit"] = "show",
+        box_folder_text: Literal["show", "omit"] = "omit",
         collection: Optional[str] = None,
         call_number: Optional[str] = None,
         repository: Optional[str] = None,

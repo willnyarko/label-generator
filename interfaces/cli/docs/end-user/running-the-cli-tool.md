@@ -14,7 +14,7 @@ To run from source, open a terminal in the CLI’s `code` directory with `uv` in
 
 1. Supply any collection name, call number, or repository the program asks for. For the collection name, give the name of the whole collection.
 2. Read the settings on the review screen. By default you get folder and box labels for the whole collection. If these settings fit, go straight to step 5.
-3. For a different label type, choose **Change which labels to make and what they show**. For boxes that hold no folders, choose **Box labels only**, then **Leave folder information off**.
+3. Choose **Change which labels to make and what they show**. Box labels leave off folder information by default. Select **Include folder information** to print counts or ranges and fill those fields in the box CSV. For boxes without folders, choose **Box labels only** and keep **Leave folder information off**. Folder labels are independent of this choice.
 4. For particular boxes or series, choose **Change scope or other settings**. Enter box indicators or the listed numbers for top-level groups. The generator numbers the whole collection before applying the selection, so a folder keeps its number on a partial run.
 5. Press **Enter** on **Make these labels**. Check the output paths and read any numbered notes before printing. **Change settings for this file** lets you make another selection. **Finish** closes the session.
 
@@ -43,3 +43,7 @@ uv run main.py run example.csv --labels boxes --boxes 7 --box-folders omit --out
 The first command lists box 7. The `labels` directory contains two Word sheets and two CSV files, with two folder rows and one box row. The `box-only` directory contains one box sheet and one box CSV. Use the same arguments after `.\label-generator-cli.exe` in PowerShell when running the Windows executable from its folder.
 
 Run `uv run main.py run --help` for every option, including collection identity, numbering, label stock, and how many CSV header rows to read. A successful command exits with status 0. Status 1 indicates a file or generation error. Status 2 indicates invalid command arguments.
+
+## Command-line runs
+
+Use `run FILE --box-folders show` to include folder details. The default is `omit`. Scripts that need folder counts or ranges in the box CSV should pass `show` explicitly.

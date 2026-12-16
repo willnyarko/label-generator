@@ -218,8 +218,8 @@
 
       <fieldset id="boxTextField">
         <legend>{{box_text_legend}}</legend>
-        <label class="opt"><input type="radio" name="boxFolderText" value="show" checked /> {{box_text_show}}</label>
-        <label class="opt"><input type="radio" name="boxFolderText" value="omit" /> {{box_text_omit}}</label>
+        <label class="opt"><input type="radio" name="boxFolderText" value="show" /> {{box_text_show}}</label>
+        <label class="opt"><input type="radio" name="boxFolderText" value="omit" checked /> {{box_text_omit}}</label>
       </fieldset>
 
       <fieldset id="numberingField" class="hidden">
@@ -607,7 +607,7 @@
   }
   function selectedBoxFolderText() {
     var r = document.querySelector('input[name="boxFolderText"]:checked');
-    return r ? r.value : "show";
+    return r ? r.value : "omit";
   }
 
   function syncFolderControls() {

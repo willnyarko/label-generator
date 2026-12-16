@@ -15,7 +15,7 @@ from docx.table import _Cell
 
 from lrr.box_kinds import STOCKS, group_boxes_by_kind
 from models.lrr import BoxLRR, FolderLRR, LrrBundle
-from projections.label_content import ancestor_chain, box_folder_line, box_heading, box_range_text
+from projections.label_content import BOX_LINE_PT, ancestor_chain, box_folder_line, box_heading, box_range_text, full_box_lines
 from projections.label_sheets import FOLDER_SHEET, SHEET_SPECS
 from projections.options import DEFAULT_RENDER_OPTIONS, BoxKind, RenderOptions
 from projections.typography import typography
@@ -140,8 +140,11 @@ def _paginate_boxes(doc: Document, spec: dict, items: list[BoxLRR], *, vertical:
             cell = table.cell(*_slot(spec, i))
             if vertical:
                 _set_vertical_text(cell)
-            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
-            _fill_box_cell(cell, item, type_)
+            if spec == SHEET_SPECS[STOCKS["full"].sheet] and not vertical:
+                _fill_full_box(cell, item, type_)
+            else:
+                cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+                _fill_box_cell(cell, item, type_)
 
 
 def _set_vertical_text(cell: _Cell) -> None:
@@ -196,3 +199,21 @@ def _fill_box_cell(cell: _Cell, row: BoxLRR, t: dict) -> None:
     folders = box_range_text(row)
     if folders:  # a box label without folders ends at the box line
         _line(cell, folders, type_=t, center=True)
+
+
+def _fill_full_box(cell: _Cell, row: BoxLRR, face: dict) -> None:
+    lines = full_box_lines(row, box_range_text(row))
+    # Word can suppress paragraph space before the first line in a cell.
+    margins = OxmlElement("w:tcMar")
+    for side, value in (("top", lines[0][2]), ("left", 8), ("right", 8)):
+        margin = OxmlElement(f"w:{side}")
+        margin.set(qn("w:w"), str(Pt(value).twips))
+        margin.set(qn("w:type"), "dxa")
+        margins.append(margin)
+    cell._tc.get_or_add_tcPr().append(margins)
+    for i, (_, text, _) in enumerate(lines):
+        _line(cell, text, type_=face, center=True, first=i == 0)
+        fmt = cell.paragraphs[-1].paragraph_format
+        fmt.line_spacing = Pt(BOX_LINE_PT)
+        if i + 1 < len(lines):
+            fmt.space_after = Pt(lines[i + 1][2])

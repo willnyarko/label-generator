@@ -63,7 +63,7 @@ flowchart LR
 
 ## C. User Choices
 
-After collection identity is resolved, the review screen shows the choices for this file. Enter makes the displayed labels. The default is the whole collection with both label types, folder details on boxes, regular folder layout, and automatic box stock. Source numbering takes precedence, with per-box numbering as the fallback.
+After collection identity is resolved, the review screen shows the choices for this file. Enter makes the displayed labels. The default is the whole collection with both label types, no folder details on boxes, regular folder layout, and automatic box stock. Source numbering takes precedence, with per-box numbering as the fallback.
 
 The label settings cover label types, folder details on boxes, folder layout, and box stock. The scope settings cover the whole collection, box indicators, or numbered groups, and folder numbering when open. Aggregate choices are direct children with descendants, in source order. Direct terminal components in a mixed file have their own choice. Flat files omit aggregate selection. A selected folder brings its full box label.
 
@@ -193,7 +193,7 @@ flowchart LR
 - Every terminal component produces labels.
 - The guided review and the unattended command start with the same defaults.
 - A box-only run stops with Error 301 when the selection has no source-supplied box indicator.
-- Leaving folders off box labels leaves folder labels as they are.
+- Box labels omit folder details by default. Use `--box-folders show` to include them. The choice also controls the folder fields on box rows and leaves folder labels unchanged.
 
 ## H. Notices
 

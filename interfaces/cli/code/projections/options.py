@@ -14,7 +14,7 @@ BoxKindChoice = Literal["auto", "full", "half-hollinger", "flat"]
 class RenderOptions:
     folder_layout: FolderLayout = "regular"
     box_kind: BoxKindChoice = "auto"
-    box_folders: bool = True
+    box_folders: bool = False
 
 
 DEFAULT_RENDER_OPTIONS = RenderOptions()

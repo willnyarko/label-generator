@@ -61,7 +61,7 @@ class _Run:
     scope: str = "all"
     selection: Selection = field(default_factory=Selection)
     labels: str = "both"
-    box_folders: bool = True
+    box_folders: bool = False
     numbering: Optional[str] = None
     first_folder: int = 1
     layout: str = "regular"
