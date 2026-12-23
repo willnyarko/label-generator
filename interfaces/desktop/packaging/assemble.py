@@ -9,15 +9,12 @@ it needs to be the target platform: wheels are resolved, not compiled, so one ho
 produces every platform.
 
     python3 assemble.py --target windows-x64
-    python3 assemble.py --target macos-arm64 --zip --feedback-url URL --update-url URL
+    python3 assemble.py --target macos-arm64 --zip --update-public-key PUBLIC_KEY_HEX
 
-With --zip, a latest.json is written beside the zips. Publishing it and the zips in one
-place, and giving --update-url that place's address (an https address, or a folder path
-on a shared drive), is all that an installed copy needs in order to offer "Install and
-restart" when a newer version appears.
-
-A feedback or update URL given here is written into the launchers, so the
-application built from them shows a report link and checks for newer builds.
+For the GitHub channel, build every target with the same Ed25519 public key.
+Inspect each payload and sign the complete set with release_manifest.py.
+See RELEASING.md for the release workflow. An unkeyed --zip build produces
+a development manifest for local file tests only.
 
 Targets: windows-x64, macos-arm64, macos-x64, linux-x64, linux-arm64.
 """
@@ -51,6 +48,8 @@ USER_AGENT = "label-generator-assemble/2.0 (+Yale University Library)"
 
 HERE = Path(__file__).resolve().parent
 DESKTOP = HERE.parent
+sys.path.insert(0, str(DESKTOP))
+from label_generator_desktop import release
 CACHE = Path(os.environ.get("LABEL_GENERATOR_BUILD_CACHE", HERE / ".cache"))
 
 TARGETS = {
@@ -195,7 +194,9 @@ def install_packages(site_packages: Path, triple: str) -> dict:
     build leaves no artefacts behind in the repository and does not depend on the
     working tree being writable.
     """
-    base = ["uv", "pip", "install", "--python-platform", triple,
+    # A source build here would link the host's signature verifier into the target.
+    base = ["uv", "pip", "install", "--only-binary", "cryptography", "--only-binary", "cffi",
+            "--python-platform", triple,
             "--python-version", SERIES, "--target", str(site_packages), "--quiet"]
 
     with tempfile.TemporaryDirectory(prefix="label-generator-build-") as scratch:
@@ -430,7 +431,7 @@ def archive_payload(staging: Path, target: str, out_root: Path) -> Path:
         for path in sorted(staging.rglob("*")):
             if not path.is_file() and not path.is_symlink():
                 continue
-            entry = zipfile.ZipInfo(str(path.relative_to(staging)))
+            entry = zipfile.ZipInfo(path.relative_to(staging).as_posix())
             entry.external_attr = (path.stat().st_mode & 0xFFFF) << 16
             entry.compress_type = zipfile.ZIP_DEFLATED
             with path.open("rb") as handle:
@@ -472,10 +473,20 @@ def main() -> int:
                         help="where payloads and archives are written")
     parser.add_argument("--zip", action="store_true", help="also package each payload")
     parser.add_argument("--feedback-url", help="where the interface's report link points")
-    parser.add_argument("--update-url", help="the release manifest the application checks")
+    parser.add_argument("--update-url", help="override the manifest for a local development build")
+    parser.add_argument("--update-public-key", help="GitHub desktop channel Ed25519 public key (64 hex digits)")
     parser.add_argument("--page-url", default="", help="the page that lists releases, shown when a platform has no zip")
     arguments = parser.parse_args()
+    if arguments.update_public_key is not None:
+        if not re.fullmatch(r"[0-9a-f]{64}", arguments.update_public_key):
+            parser.error("--update-public-key requires 64 lowercase hex digits")
+        if arguments.update_url and arguments.update_url != release.FEED:
+            parser.error("A public release must use the Label Generator GitHub feed")
+        arguments.update_url = release.FEED
+    elif arguments.update_url == release.FEED:
+        parser.error("The GitHub feed requires --update-public-key")
     settings = {name: value for name, value in (
+        (release.PUBLIC_KEY_ENV, arguments.update_public_key),
         ("LABEL_GENERATOR_FEEDBACK_URL", arguments.feedback_url),
         ("LABEL_GENERATOR_UPDATE_URL", arguments.update_url)) if value}
 
@@ -484,6 +495,8 @@ def main() -> int:
         raise SystemExit("this host is not a supported target; name one with --target")
 
     out_root = arguments.out.resolve()
+    if arguments.update_public_key and (out_root / "latest.json").exists():
+        parser.error("Use a clean output folder for a signed release")
     built = {}
     for target in targets:
         print(f"\n{APP_NAME}: {target}")
@@ -493,7 +506,9 @@ def main() -> int:
             say(f"{archive.name} is {archive.stat().st_size >> 20} MiB")
             runtime = json.loads((next(staging.rglob("RUNTIME.json"))).read_text(encoding="utf-8"))
             built[target] = (archive, runtime["version"])
-    if built:
+    if built and arguments.update_public_key:
+        say("Run packaging/release_manifest.py after verifying all five archives.")
+    elif built:
         say(f"wrote {write_manifest(out_root, built, arguments.page_url).name}")
     print("\ndone")
     return 0

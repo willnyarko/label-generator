@@ -92,6 +92,7 @@ def structural(payload: Path, target: str, operating_system: str) -> None:
 
     # The point of a cross-assembled payload: the compiled wheels are the target's.
     suffix = EXTENSION[operating_system]
+    wanted = target.split("-", 1)[1].replace("arm64", "aarch64").replace("x64", "x86_64")
     extensions = [p for p in (site_packages / "lxml").glob(f"*{suffix}")] if \
         (site_packages / "lxml").is_dir() else []
     if check(bool(extensions), f"lxml includes compiled extension modules ({suffix})"):
@@ -102,7 +103,6 @@ def structural(payload: Path, target: str, operating_system: str) -> None:
             if not any(head.startswith(magic) for magic in MAGIC[operating_system]):
                 wrong.append(module.name)
         check(not wrong, f"those modules are {operating_system} binaries, not this host's")
-        wanted = target.split("-", 1)[1].replace("arm64", "aarch64").replace("x64", "x86_64")
         seen = set()
         for module in extensions:
             seen |= architectures_of(module, operating_system)
@@ -126,6 +126,13 @@ def structural(payload: Path, target: str, operating_system: str) -> None:
         check(recorded.get("target") == target, f"records its target as {target}")
         check(recorded.get("update_protocol") == 1, "declares desktop update recovery support")
         check((site_packages / "label_generator_desktop/recovery.py").is_file(), "recovery launcher installed")
+        settings = recorded.get("settings", {})
+        if "LABEL_GENERATOR_UPDATE_PUBLIC_KEY" in settings:
+            check((site_packages / "certifi/cacert.pem").is_file(), "HTTPS root certificates present")
+            check((site_packages / "label_generator_desktop/release.py").is_file(), "release verifier present")
+            modules = list((site_packages / "cryptography/hazmat/bindings").glob("_rust*" + suffix))
+            check(any(wanted in architectures_of(m, operating_system) for m in modules),
+                  "signature verification module matches target processor")
         notes.append(f"window toolkit: {recorded.get('window_toolkit')}")
 
     # A payload that names the machine it was built on is not relocatable.

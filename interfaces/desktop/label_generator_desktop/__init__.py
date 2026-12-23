@@ -1,3 +1,3 @@
 """Desktop surface for the label generator."""
 
-__version__ = "2.0.5"
+__version__ = "2.1.0"

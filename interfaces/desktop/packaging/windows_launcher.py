@@ -34,8 +34,7 @@ def main() -> int:
     archive = Path(__file__).with_name("label-generator-windows-x64.zip")
     python = unpack_runtime(archive, cache)
     env = os.environ.copy()
-    feed = Path(sys.executable).parent / "Updates" / "latest.json"
-    env.setdefault("LABEL_GENERATOR_UPDATE_URL", str(feed))
+    # The embedded runtime carries the same feed and public key as the ZIP launcher.
     # Let the bundled interpreter load its own Windows DLLs.
     ctypes.windll.kernel32.SetDllDirectoryW(None)
     with tempfile.NamedTemporaryFile(dir=cache, prefix="startup-", suffix=".log", delete=False) as log:

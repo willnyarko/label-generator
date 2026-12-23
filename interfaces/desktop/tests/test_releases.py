@@ -134,6 +134,55 @@ def test_feed_and_redirects_are_restricted():
             release._Redirects().redirect_request(None, None, 302, "", {}, url)
 
 
+@pytest.fixture
+def packages(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(tmp_path))
+    tools = runpy.run_path(str(Path(__file__).resolve().parents[1] / "packaging/release_manifest.py"))
+    key = Ed25519PrivateKey.generate()
+    settings = {release.PUBLIC_KEY_ENV: public(key), updates.MANIFEST_URL_ENV: release.FEED}
+    assert set(tools["TARGETS"]) == set(TARGETS)
+    for target in TARGETS:
+        make_zip(tmp_path / f"label-generator-{target}.zip", __version__, target=target,
+                 overrides={"settings": settings})
+    return tools["write_release"], key
+
+
+def test_publisher_and_client_agree_on_every_versioned_download(tmp_path, packages):
+    publish, key = packages
+    path = publish(tmp_path, "Sample release", key, f"v{__version__}")
+    data = path.read_bytes()
+    for target in TARGETS:
+        info = updates.read_release("0.0.1", release.FEED, target, key=public(key),
+                                    opener=lambda *a, **kw: io.BytesIO(data))
+        name = f"label-generator-{target}.zip"
+        assert info.file_url == f"{release.RELEASES}/download/v{__version__}/{name}"
+        assert info.sha256 == hashlib.sha256((tmp_path / name).read_bytes()).hexdigest()
+        assert info.notes == "Sample release" and info.is_newer
+    with pytest.raises(FileExistsError):
+        publish(tmp_path, "Duplicate", key, f"v{__version__}")
+
+
+@pytest.mark.parametrize("problem", ["tag", "key", "missing", "version", "platform"])
+def test_never_sign_a_mixed_set(tmp_path, packages, problem):
+    publish, key = packages
+    archive = tmp_path / "label-generator-linux-x64.zip"
+    tag = f"v{__version__}"
+    if problem == "tag":
+        tag += "-beta"
+    elif problem == "key":
+        key = Ed25519PrivateKey.generate()
+    elif problem == "missing":
+        archive.unlink()
+    else:
+        make_zip(archive, "0.1.0" if problem == "version" else __version__,
+                 target="linux-arm64" if problem == "platform" else "linux-x64",
+                 overrides={"settings": {release.PUBLIC_KEY_ENV: public(key),
+                                         updates.MANIFEST_URL_ENV: release.FEED}})
+    with pytest.raises((FileNotFoundError, ValueError)):
+        publish(tmp_path, "Sample", key, tag)
+    assert not (tmp_path / "latest.json").exists()
+
+
 @pytest.mark.parametrize("failure", ["damaged", "changed-key", "wrong-channel"])
 def test_reject_package_before_interpreter_probe(tmp_path, monkeypatch, failure):
     key = Ed25519PrivateKey.generate()
@@ -161,3 +210,31 @@ def test_reject_package_before_interpreter_probe(tmp_path, monkeypatch, failure)
     checker.start()
     assert settled(checker)["state"] == "error"
     assert not probed and not checker.stage.exists()
+
+
+def test_release_version_matches_both_packages():
+    import tomllib
+    from label_generator import __version__ as engine_version
+
+    metadata = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    assert tomllib.loads(metadata.read_text(encoding="utf-8"))["project"]["version"] == engine_version == __version__
+
+
+@pytest.mark.parametrize("args", [
+    ["--update-public-key", ""],
+    ["--update-public-key", "abc"],
+    ["--update-public-key", "a"*64, "--update-url", "https://example.invalid/releases"],
+    ["--update-url", release.FEED],
+])
+def test_bad_release_configuration_stops_before_build(tmp_path, monkeypatch, args):
+    import sys
+
+    script = Path(__file__).resolve().parents[1] / "packaging/assemble.py"
+    monkeypatch.syspath_prepend(str(script.parent))
+    tools = runpy.run_path(str(script))
+    monkeypatch.setattr(sys, "argv", [str(script), "--out", str(tmp_path), "--zip", *args])
+    monkeypatch.setitem(tools["main"].__globals__, "assemble", lambda *a: pytest.fail("started building"))
+    with pytest.raises(SystemExit) as exc:
+        tools["main"]()
+    assert exc.value.code == 2
+    assert not list(tmp_path.iterdir())
