@@ -304,14 +304,18 @@ INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 
 READ_ME = """{name}
 
-Run it
-  {run_line}
+Extract the entire ZIP to a folder you can keep. Keep the files together.
+{run_line}
 
-Keep the application in its extracted location and use the same launcher each time.
-The application includes Python and processes your collection files on this computer.
-If the native window is unavailable, the interface opens in your default browser.
-When an update is offered, select Install and restart and check the version in the
-reopened window. Save the labels you want to keep before closing the application.
+If your computer blocks the app, stop and report the warning to IT.
+Include the download name and the exact message. Leave security settings
+in place.
+
+Your files stay on this computer. If the app cannot open its own window,
+it opens in your default browser.
+
+Keep using the same launcher. When an update is offered, save your labels
+before choosing Install and restart. Choose Remind me later to keep working.
 """
 
 
