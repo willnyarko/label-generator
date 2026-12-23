@@ -20,9 +20,9 @@ from pathlib import Path
 
 from label_generator.content import add as add_content, say
 
-from . import __version__, recovery
+from . import __version__, recovery, release
 from .service_host import ServiceHost
-from .updates import check_for_updates, describe, find_install, make_updater
+from .updates import UpdateChannel, find_install, manifest_url
 
 add_content(Path(__file__).with_name("config") / "content.toml")
 
@@ -88,23 +88,22 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 0
 
     _exit_requested.clear()
-    info = None
-    if not args.no_update_check:
-        install = find_install()
-        info = check_for_updates(
-            __version__, url=args.update_url, target=install.target if install else ""
-        )
-    notice = describe(info)
-    if os.environ.get(recovery.RESTORED):
-        notice = " ".join(filter(None, (say("desktop.update_restored", version=__version__), notice)))
-    if notice:
-        print(notice)
+    notice = say("desktop.update_restored", version=__version__) if os.environ.get(recovery.RESTORED) else ""
+    channel = None
+    source = manifest_url(args.update_url)
+    stage = os.environ.get(recovery.STAGE)
+    install = find_install()
+    if source and stage and install and not args.no_update_check:
+        channel = UpdateChannel(__version__, source, install, Path(stage), request_exit,
+                                key=os.environ.get(release.PUBLIC_KEY_ENV, ""))
+        if not notice:
+            channel.check()
 
     host = ServiceHost(
         port=args.port,
         feedback_url=args.feedback_url or os.environ.get(FEEDBACK_URL_ENV) or None,
         notice=notice or None,
-        updater=make_updater(info, on_ready=request_exit),
+        updater=channel,
     )
     try:
         url = host.start()

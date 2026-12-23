@@ -165,7 +165,8 @@ def launch(install: Install, args: list[str], env: dict):
     interpreter = install.interpreter(record)
     if sys.platform == "win32" and Path(sys.executable).name.lower() == "pythonw.exe":
         interpreter = interpreter.with_name("pythonw.exe")
-    for key in ("LABEL_GENERATOR_UPDATE_URL", "LABEL_GENERATOR_FEEDBACK_URL"):
+    for key in ("LABEL_GENERATOR_UPDATE_URL", "LABEL_GENERATOR_UPDATE_PUBLIC_KEY",
+                "LABEL_GENERATOR_FEEDBACK_URL"):
         if value := record.get("settings", {}).get(key):
             env[key] = value
     command = [str(interpreter), "-I", "-m", "label_generator_desktop.recovery", *args]

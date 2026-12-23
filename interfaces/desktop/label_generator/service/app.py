@@ -108,7 +108,7 @@ def create_app(
     say on standard output.
 
     ``updater`` is an object with ``status()`` and ``start()``. When it is given,
-    the notice shows an "Install and restart" button that calls it.
+    the window can check again, defer an offer or start an installation.
 
     Deployment concerns are intentionally absent. A host that needs them wraps
     the returned app with its own middleware.
@@ -141,6 +141,11 @@ def create_app(
     @app.middleware("http")
     async def reap_sessions(request, call_next):
         """Before each request, drop expired sessions and refuse an upload already declared too large."""
+        if request.method == "POST" and request.url.path.startswith("/api/update"):
+            origin = request.headers.get("origin")
+            if (request.headers.get("sec-fetch-site") == "cross-site"
+                    or origin and origin != f"{request.url.scheme}://{request.url.netloc}"):
+                return JSONResponse({"detail": "Use the desktop window to manage updates."}, status_code=403)
         _cleanup_expired_sessions()
         declared = request.headers.get("content-length", "")
         if max_upload_bytes and declared.isdigit() and int(declared) > max_upload_bytes + UPLOAD_CHUNK_SIZE:
@@ -207,6 +212,18 @@ def create_app(
         if updater is None:
             raise HTTPException(status_code=404, detail="No update is available.")
         return updater.status()
+
+    @app.post("/api/update/check")
+    def api_update_check() -> dict:
+        if updater is None:
+            raise HTTPException(status_code=404, detail="Updates are disabled.")
+        return updater.check()
+
+    @app.post("/api/update/defer")
+    def api_update_defer() -> dict:
+        if updater is None:
+            raise HTTPException(status_code=404, detail="Updates are disabled.")
+        return updater.defer()
 
     @app.post("/api/update")
     def api_update_start() -> dict:

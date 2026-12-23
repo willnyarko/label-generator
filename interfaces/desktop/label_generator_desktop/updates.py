@@ -1,31 +1,7 @@
-"""Updates for installed desktop copies.
+"""Discover and stage desktop releases. The original launcher confirms activation.
 
-A packaged application has no package manager to tell users that a newer build
-exists, so it reads a small JSON manifest published beside its releases. The
-manifest names the newest version and, for each platform, the zip that holds it:
-
-    {
-      "version": "2.1.0",
-      "url": "https://example.org/releases/latest",
-      "notes": "What changed.",
-      "files": {
-        "windows-x64": {"name": "label-generator-windows-x64.zip", "sha256": "..."},
-        "macos-arm64": {"name": "label-generator-macos-arm64.zip", "sha256": "..."}
-      }
-    }
-
-A file name is read relative to the manifest's own address. The manifest and its
-zips live in one place, an https address or a folder (a plain path or a file://
-address), and the application is given that place once, when it is assembled.
-
-The check is off unless a manifest address is configured, never raises, and never
-blocks label work. When the manifest lists a zip for the running platform, the
-interface offers "Install and restart": the zip is downloaded, checked against
-its sha256, unpacked and staged beside the last working version. The launcher
-activates it once the new interface opens.
-
-All of this is separate from reading a finding aid. Label generation never
-touches the network under any configuration.
+Public builds use a signed manifest and a version-specific GitHub Releases URL.
+A local manifest remains available for deliberate offline development checks.
 """
 
 from __future__ import annotations
@@ -41,10 +17,10 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 from urllib.request import urlopen
 
-from . import recovery
+from . import recovery, release
 from .recovery import Install, find_install
 
 from label_generator.content import add as add_content, say
@@ -115,13 +91,21 @@ def parse_manifest(
     if not isinstance(payload, dict):
         return None
     latest = str(payload.get("version") or "").strip()
-    if not latest:
+    if not release.VERSION.fullmatch(latest):
         return None
     file_url, sha256 = "", ""
     files = payload.get("files")
     entry = files.get(target) if isinstance(files, dict) else None
     if isinstance(entry, dict) and entry.get("name"):
-        file_url = urljoin(source, str(entry["name"])) if source else str(entry["name"])
+        name = str(entry["name"])
+        if not re.fullmatch(r"[a-zA-Z0-9_-]+[.]zip", name):
+            return None
+        if source == release.FEED:
+            if name != f"label-generator-{target}.zip":
+                return None
+            file_url = f"{release.RELEASES}/download/v{latest}/{name}"
+        else:
+            file_url = urljoin(source, name) if source else name
         sha256 = str(entry.get("sha256") or "").strip().lower()
     return UpdateInfo(
         current=current_version,
@@ -131,6 +115,24 @@ def parse_manifest(
         file_url=file_url,
         sha256=sha256,
     )
+
+
+def read_release(current: str, address: str, target: str, *, key: str = "",
+                 timeout: float = DEFAULT_TIMEOUT_SECONDS, opener=None) -> Optional[UpdateInfo]:
+    source = as_location(address)
+    if urlsplit(source).scheme not in ("file", "https"):
+        return None
+    if (source == release.FEED and not key) or (key and urlsplit(source).scheme != "file" and source != release.FEED):
+        return None
+    fetch = opener or (release.fetch if source == release.FEED else urlopen)
+    with fetch(source, timeout=timeout) as response:
+        data = response.read(release.MAX_MANIFEST + 1)
+    if len(data) > release.MAX_MANIFEST:
+        return None
+    payload = json.loads(data.decode("utf-8"))
+    if key:
+        release.verify(payload, key)
+    return parse_manifest(payload, current, source=source, target=target)
 
 
 def check_for_updates(
@@ -150,12 +152,9 @@ def check_for_updates(
     configured = manifest_url(url)
     if not configured:
         return None
-    source = as_location(configured)
-    fetch = opener or urlopen
     try:
-        with fetch(source, timeout=timeout) as response:  # type: ignore[operator]
-            payload = json.loads(response.read().decode("utf-8"))
-        info = parse_manifest(payload, current_version, source=source, target=target)
+        info = read_release(current_version, configured, target, timeout=timeout, opener=opener,
+                            key=os.environ.get(release.PUBLIC_KEY_ENV, ""))
         return info if info and info.is_newer else None
     except Exception:
         # An update check is a convenience. It must never interrupt label work.
@@ -185,7 +184,7 @@ def download(
     """Only accept a download with a complete, matching published digest."""
     if not re.fullmatch(r"[0-9a-fA-F]{64}", expected_sha256):
         raise ValueError(say("desktop.update_digest_missing"))
-    fetch = opener or urlopen
+    fetch = opener or (release.fetch if source.startswith(release.RELEASES + "/") else urlopen)
     digest = hashlib.sha256()
     done = 0
     with fetch(source, timeout=DOWNLOAD_TIMEOUT_SECONDS) as response:  # type: ignore[operator]
@@ -195,6 +194,8 @@ def download(
                 chunk = response.read(CHUNK_BYTES)
                 if not chunk:
                     break
+                if done + len(chunk) > release.MAX_PACKAGE:
+                    raise ValueError(say("desktop.update_layout"))
                 out.write(chunk)
                 digest.update(chunk)
                 done += len(chunk)
@@ -207,7 +208,15 @@ def download(
 def extract(archive: Path, into: Path) -> Path:
     """Unpack the zip, restore executable bits, and return the application folder."""
     with zipfile.ZipFile(archive) as bundle:
-        for member in bundle.infolist():
+        entries = bundle.infolist()
+        if len(entries) > 50000 or sum(m.file_size for m in entries) > 2 * 1024**3:
+            raise ValueError(say("desktop.update_layout"))
+        seen = set()
+        for member in entries:
+            name = member.filename.casefold()
+            if name in seen or (member.external_attr >> 16) & 0o170000 == 0o120000:
+                raise ValueError(say("desktop.update_layout"))
+            seen.add(name)
             parts = member.filename.rstrip("/").split("/")
             if any(p in ("", ".", "..") for p in parts) or any(c in member.filename for c in ("\\", ":")):
                 raise ValueError(say("desktop.update_layout"))
@@ -243,12 +252,14 @@ class Updater:
         on_ready: Optional[Callable[[], None]] = None,
         opener: Optional[Callable[..., object]] = None,
         stage: Path,
+        key: str = "",
     ) -> None:
         self.info = info
         self.install = install
         self._on_ready = on_ready
         self._opener = opener
         self.stage = stage
+        self.key = key
         self._lock = threading.Lock()
         self._state = "available"
         self._message = ""
@@ -296,6 +307,11 @@ class Updater:
             source.rename(package.root)
             try:
                 interpreter = package.check(self.info.latest)
+                if self.key:
+                    settings = json.loads(package.runtime.read_text(encoding="utf-8"))["settings"]
+                    if (settings.get(release.PUBLIC_KEY_ENV) != self.key
+                            or settings.get(MANIFEST_URL_ENV) != release.FEED):
+                        raise ValueError("Incompatible update channel")
                 verify_runtime(interpreter, self.info.latest)
             except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
                 raise ValueError(say("desktop.update_package")) from exc
@@ -324,4 +340,71 @@ def make_updater(
     install = find_install()
     if install is None:
         return None
-    return Updater(info, install, stage=Path(stage), on_ready=on_ready)
+    return Updater(info, install, stage=Path(stage), on_ready=on_ready,
+                   key=os.environ.get(release.PUBLIC_KEY_ENV, ""))
+
+
+class UpdateChannel:
+    """Check in the background. Installation always requires a separate request."""
+
+    def __init__(self, version: str, source: str, install: Install, stage: Path, on_ready, *, key=""):
+        self.version = version
+        self.source = source
+        self.install = install
+        self.stage = stage
+        self.key = key
+        self.on_ready = on_ready
+        self._installer = None
+        self._state = "idle"
+        self._lock = threading.Lock()
+
+    def _status(self) -> dict:
+        if self._installer:
+            return {**self._installer.status(), "current": self.version, "notes": self._installer.info.notes}
+        return {"state": self._state, "current": self.version}
+
+    def status(self) -> dict:
+        with self._lock:
+            return self._status()
+
+    def check(self) -> dict:
+        with self._lock:
+            if self._status()["state"] not in ("checking", "working", "restarting"):
+                self._installer = None
+                self._state = "checking"
+                threading.Thread(target=self._check, name="desktop-release-check", daemon=True).start()
+            return self._status()
+
+    def _check(self) -> None:
+        installer = None
+        try:
+            if not self.key and urlsplit(as_location(self.source)).scheme != "file":
+                raise ValueError("Network updates require the configured release key")
+            info = read_release(self.version, self.source, self.install.target, key=self.key)
+            if not info:
+                state = "unavailable"
+            elif not info.is_newer:
+                state = "current"
+            elif not info.file_url or not re.fullmatch(r"[0-9a-f]{64}", info.sha256):
+                state = "unavailable"
+            else:
+                state = "available"
+                installer = Updater(info, self.install, stage=self.stage, on_ready=self.on_ready, key=self.key)
+        except Exception:
+            # An offline or unverifiable feed must never hold up the user's work.
+            state = "unavailable"
+        with self._lock:
+            self._state, self._installer = state, installer
+
+    def defer(self) -> dict:
+        with self._lock:
+            if self._status()["state"] in ("available", "error"):
+                self._installer = None
+                self._state = "deferred"
+            return self._status()
+
+    def start(self) -> dict:
+        with self._lock:
+            if self._installer:
+                self._installer.start()
+            return self._status()

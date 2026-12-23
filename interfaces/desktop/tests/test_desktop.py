@@ -92,8 +92,8 @@ def test_version_tuple_tolerates_junk() -> None:
 def _opener_for(payload: object):
     def opener(_url, timeout=None):  # noqa: ARG001 - signature mirrors urlopen
         class _Response:
-            def read(self) -> bytes:
-                return json.dumps(payload).encode("utf-8")
+            def read(self, size=-1) -> bytes:
+                return json.dumps(payload).encode("utf-8")[:size if size >= 0 else None]
 
             def __enter__(self):
                 return self

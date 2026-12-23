@@ -2,7 +2,7 @@
 
 ## Open the app
 
-Extract the package for your computer into a folder you can keep. In the Windows ZIP, extract both folders and open **label-generator-desktop.exe** inside **desktop**. Keep using that executable after an update. On an Intel or Apple silicon Mac, open **Label Generator.app**. On Linux x64 or ARM64, run **label-generator** from the extracted **Label Generator** folder. Use the same launcher or a shortcut to it each time.
+Extract the package for your computer into a folder you can keep. On Windows, open **label-generator-desktop.exe**. In a staff package it is inside **desktop**. If you downloaded the standalone Windows runtime ZIP, extract it and open **Label Generator.bat** instead. On an Intel or Apple silicon Mac, open **Label Generator.app**. On Linux x64 or ARM64, run **label-generator** from the extracted **Label Generator** folder. Use the same launcher or a shortcut to it each time.
 
 Your collection files are processed on your computer. If the native window cannot open, the app opens the same controls in your default browser.
 
@@ -32,4 +32,8 @@ The [EAD2002](../examples/example-ead2002.xml), [EAD3](../examples/example-ead3.
 
 ## Install an update
 
-When an installed copy offers an update, save any labels you want to keep and select **Install and restart**. The app verifies the package before switching. After it reopens, check the version in the footer. If the update is interrupted or the new version fails to open, reopen the original launcher to use the last working version. You can continue making labels when the update location is offline.
+Releases check GitHub in the background when you open the app. You can also choose **Check for updates** in the footer. The notice shows your version, the available version and what changed. Choose **Remind me later** to keep working until your next launch or manual check.
+
+Save any labels you want to keep before choosing **Install and restart**. The app downloads and checks the right package for your computer. Your session closes during restart. Check the version in the footer when the app reopens.
+
+Keep using the same launcher. If the new version cannot open, the last working version returns. After an interruption, reopen your usual shortcut. You can still make labels offline. Older copies without this update channel need a one-time manual replacement. The command-line tool updates separately.

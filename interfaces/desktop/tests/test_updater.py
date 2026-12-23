@@ -146,7 +146,7 @@ def prepare(tmp_path, target="linux-x64", *, override=None, omit="", digest=None
     return updater, called
 
 
-@pytest.mark.parametrize("target", ["macos-arm64", "macos-x64", "windows-x64", "linux-x64"])
+@pytest.mark.parametrize("target", ["macos-arm64", "macos-x64", "windows-x64", "linux-x64", "linux-arm64"])
 def test_verified_update_is_staged_away_from_the_working_install(tmp_path, target, monkeypatch):
     # Cross-platform ZIP fixtures have stand-in interpreters. The launch check is exercised separately.
     probes = []

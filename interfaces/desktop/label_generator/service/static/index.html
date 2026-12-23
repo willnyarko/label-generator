@@ -117,9 +117,12 @@
   .seg button.on { background: var(--brand); color: #fff; }
   iframe#preview { width: 100%; height: 460px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 
+  #noticeBar .releaseNotes { margin: 6px 0; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; }
+  #checkUpdates { background: none; color: var(--brand); font: inherit; border: none; cursor: pointer; text-decoration: underline; }
   #noticeBar button { margin-left: 10px; font: inherit; padding: 3px 12px; border-radius: 6px; border: 1px solid var(--brand); background: transparent; color: var(--brand); cursor: pointer; }
   #noticeBar button:disabled { opacity: .5; cursor: default; }
   #noticeBar { padding: 10px 28px; background: var(--accent-a); color: var(--brand); font-size: 13px; border-bottom: 1px solid var(--line); }
+  #noticeBar #installUpdate { background: var(--brand); color: var(--panel); }
   footer a { color: var(--muted); }
   footer a:hover { color: var(--brand); }
   .hidden { display: none !important; }
@@ -136,7 +139,7 @@
   </div>
 </header>
 
-<div id="noticeBar" class="hidden"></div>
+<div id="noticeBar" role="status" aria-live="polite" class="hidden"></div>
 
 <main>
   <!-- Upload + analysis -->
@@ -293,6 +296,7 @@
 <footer>
   <span id="appVersion"></span>
   <span>{{footer_note}}</span>
+  <button id="checkUpdates" class="hidden" type="button">{{update_check}}</button>
   <span id="feedbackWrap" class="hidden"> · <a id="feedbackLink" href="#" target="_blank" rel="noopener noreferrer">{{feedback_link}}</a></span>
 </footer>
 
@@ -312,36 +316,72 @@
   var $ = function (id) { return document.getElementById(id); };
   var drop = $("drop"), fileInput = $("file");
 
-  // A newer build can install itself: the button starts the download, the bar
-  // follows its progress, and the host restarts the application when it is done.
-  function addUpdateButton() {
-    var bar = $("noticeBar"), notice = bar.textContent;
-    var button = document.createElement("button");
-    button.type = "button";
-    button.textContent = T.update_button;
-    button.addEventListener("click", function () {
-      button.disabled = true;
-      function retry(message) {
-        bar.textContent = message;
-        bar.appendChild(button);
-        button.disabled = false;
+  // Update metadata is external text. Keep it out of HTML and out of the label session.
+  function desktopUpdates(cfg) {
+    var bar = $("noticeBar"), check = $("checkUpdates"), manual = false, timer;
+    var restore = cfg.notice || "";
+    function message(text) {
+      bar.textContent = [restore, text].filter(Boolean).join(" ");
+      bar.classList.toggle("hidden", !bar.textContent);
+    }
+    function action(text, id, handler) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.textContent = text;
+      button.id = id;
+      button.onclick = handler;
+      bar.appendChild(button);
+    }
+    function show(status) {
+      var phase = status.state;
+      check.disabled = ["checking", "working", "restarting"].indexOf(phase) !== -1;
+      if (phase === "checking" || phase === "working") {
+        message(status.message || (manual ? T.update_checking : ""));
+        timer = setTimeout(function () { request(""); }, 650);
+      } else if (phase === "available" || phase === "error") {
+        message(say("update_available", { current: status.current, latest: status.version }));
+        if (status.notes) {
+          var notes = document.createElement("div");
+          notes.className = "releaseNotes";
+          notes.textContent = status.notes;
+          bar.appendChild(notes);
+        }
+        var reminder = document.createElement("span");
+        reminder.textContent = status.message || T.update_save;
+        bar.appendChild(reminder);
+        action(phase === "error" ? T.update_again : T.update_button, "installUpdate", function () {
+          if (state.generating) { reminder.textContent = T.update_busy; return; }
+          if (state.token && !window.confirm(T.update_confirm)) return;
+          request("install");
+        });
+        action(T.update_later, "deferUpdate", function () { request("defer"); });
+      } else if (phase === "restarting") {
+        message(status.message);
+      } else if (manual && phase === "current") {
+        message(T.update_current);
+      } else if (manual && phase === "unavailable") {
+        message(T.update_unavailable);
+      } else {
+        message("");
       }
-      function readStatus(response) {
-        if (!response.ok) throw new Error();
-        return response.json();
-      }
-      function follow(status) {
-        bar.textContent = status.message || notice;
-        if (status.state === "error") { retry(bar.textContent); return; }
-        if (status.state === "restarting") return;
-        setTimeout(function () {
-          fetch("/api/update").then(readStatus).then(follow).catch(function () { retry(T.update_retry); });
-        }, 1000);
-      }
-      fetch("/api/update", { method: "POST" }).then(readStatus).then(follow)
-        .catch(function () { retry(T.update_retry); });
-    });
-    bar.appendChild(button);
+    }
+    function request(operation) {
+      clearTimeout(timer);
+      check.disabled = true;
+      bar.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+      var suffix = operation && operation !== "install" ? "/" + operation : "";
+      fetch("/api/update" + suffix, { method: operation ? "POST" : "GET", cache: "no-store" })
+        .then(function (response) {
+          if (!response.ok) throw new Error();
+          return response.json();
+        }).then(show).catch(function () {
+          check.disabled = false;
+          message(T.update_retry);
+        });
+    }
+    check.classList.remove("hidden");
+    check.onclick = function () { manual = true; request("check"); };
+    request("");
   }
 
   // While the page is open it checks in, so a host with no window of its own can
@@ -728,9 +768,9 @@
       fillRepositories(cfg.repositories || []);
       if (cfg.notice) {
         $("noticeBar").textContent = cfg.notice;
-        if (cfg.update) addUpdateButton();
         $("noticeBar").classList.remove("hidden");
       }
+      if (cfg.update) desktopUpdates(cfg);
       if (cfg.confirm_open) return fetch("/api/update/opened", { method: "POST" });
     })
     .catch(function () { /* the interface works without these extras */ });
