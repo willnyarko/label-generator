@@ -28,7 +28,7 @@ from content import say
 from lrr.selection import Selection, read_boxes, read_numbers
 from notices import InputError
 from pipeline import AnalysisResult, PipelineResult, analyze, generate
-from projections.options import RenderOptions
+from projections.options import BoxFolderText, RenderOptions
 from readers import read_input
 from readers.detect import recognised_kind
 from repositories import repositories
@@ -61,7 +61,7 @@ class _Run:
     scope: str = "all"
     selection: Selection = field(default_factory=Selection)
     labels: str = "both"
-    box_folders: bool = False
+    box_folders: BoxFolderText = "omit"
     numbering: Optional[str] = None
     first_folder: int = 1
     layout: str = "regular"
@@ -323,9 +323,17 @@ def _ask_labels(run: _Run, back: bool) -> object:
         ("boxes", say("cli.ask.labels_boxes"))], back)
 
 
+def _box_text_choices() -> list[tuple[BoxFolderText, str]]:
+    # Keep the existing guided keys for including details (1) and omitting them (2).
+    return [
+        ("range", say("cli.ask.box_folders_range")),
+        ("omit", say("cli.ask.box_folders_left_off")),
+        ("count", say("cli.ask.box_folders_count")),
+    ]
+
+
 def _ask_box_folders(run: _Run, back: bool) -> object:
-    return _setting(run, "box_folders", say("cli.ask.box_folders_menu"), [
-        (True, say("cli.ask.box_folders_shown")), (False, say("cli.ask.box_folders_left_off"))], back)
+    return _setting(run, "box_folders", say("cli.ask.box_folders_menu"), _box_text_choices(), back)
 
 
 def _ask_numbering(run: _Run, back: bool) -> object:
@@ -407,7 +415,7 @@ def _summary(run: _Run) -> str:
         lines.append(say("cli.ask.summary_layout", layout=layout))
     if run.labels != "folders":
         lines.append(
-            say("cli.ask.summary_box_folders", folders=say("cli.ask.box_folders_shown") if run.box_folders else say("cli.ask.box_folders_left_off"))
+            say("cli.ask.summary_box_folders", folders=dict(_box_text_choices())[run.box_folders])
         )
         kind = {
             "auto": say("cli.ask.box_kind_auto"),
@@ -451,7 +459,7 @@ START_STEPS: list[Step] = [
 
 
 def _folders_printed(run: _Run) -> bool:
-    return run.labels != "boxes" or run.box_folders
+    return run.labels != "boxes" or run.box_folders == "range"
 
 
 # --- Asking -------------------------------------------------------------------------------------

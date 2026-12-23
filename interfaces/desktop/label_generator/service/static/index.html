@@ -218,8 +218,9 @@
 
       <fieldset id="boxTextField">
         <legend>{{box_text_legend}}</legend>
-        <label class="opt"><input type="radio" name="boxFolderText" value="show" /> {{box_text_show}}</label>
         <label class="opt"><input type="radio" name="boxFolderText" value="omit" checked /> {{box_text_omit}}</label>
+        <label class="opt"><input type="radio" name="boxFolderText" value="range" /> {{box_text_range}}</label>
+        <label class="opt"><input type="radio" name="boxFolderText" value="count" /> {{box_text_count}}</label>
       </fieldset>
 
       <fieldset id="numberingField" class="hidden">
@@ -615,7 +616,7 @@
     var options = selectionOptions();
     var folders = options.labels !== "boxes";
     var boxes = options.labels !== "folders";
-    var numberFolders = state.summary.numbering_required && (folders || options.box_folder_text === "show");
+    var numberFolders = state.summary.numbering_required && (folders || options.box_folder_text === "range");
     $("numberingField").classList.toggle("hidden", !numberFolders);
     $("firstFolderField").classList.toggle("hidden", !numberFolders || options.numbering !== "continuous" || state.summary.stated_folders > 0);
     $("folderLayoutField").classList.toggle("hidden", !folders);

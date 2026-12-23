@@ -142,10 +142,12 @@ Box rows come from the boxes of terminal components, one row per distinct box in
 | Box row field | Source |
 | --- | --- |
 | `box` | the distinct box value |
-| `folder_count` | `N folder(s)` for the folders in the box; empty when there are none |
-| `first_folder` / `last_folder` | the lowest and highest folder numbers in the box, when folders run in one count through the collection and every number in the box begins with digits; a number such as `2A` counts as `2`, and `last_folder` stays empty when it equals `first_folder` |
+| `folder_count` | In `count` mode, one count per box after deduplication. Empty for boxes without rows. |
+| `first_folder` / `last_folder` | In `range` mode, the first and last assigned identifiers in shelf order. A single folder uses only the first field. |
 | `container_type` | the first container type found for the box |
 | `all_series` | the distinct top-level ancestors of the components in the box, in the order found; the label prints the first |
+
+In `range` mode, a box label lists consecutive numbers together and preserves gaps and lettered identifiers, for example “Folders 1–3, 5, 5A”. The CSV keeps the two endpoints. Use the folder rows to check individual identifiers.
 
 With folders left off box labels, the box rows leave `FOLDER_COUNT`, `FIRST_FOLDER` and `LAST_FOLDER` empty, so that a later mail merge cannot bring back what the run left off.
 
@@ -197,7 +199,7 @@ flowchart LR
 - Every terminal component produces labels.
 - The guided review and the unattended command start with the same defaults.
 - A box-only run stops with Error 301 when the selection has no source-supplied box indicator.
-- Box labels omit folder details by default. Use `--box-folders show` to include them. The choice also controls the folder fields on box rows and leaves folder labels unchanged.
+- `--box-folders` controls the box line and box CSV. The default is `omit`. Choose `range` for identifiers or `count` for the total, independently of numbering. The legacy `show` argument retains the count and, for through-collection numbering, the span of leading numeric values when available.
 
 ## H. Notices
 

@@ -14,7 +14,7 @@ To run from source, open a terminal in the CLI’s `code` directory with `uv` in
 
 1. Supply any collection name, call number, or repository the program asks for. For the collection name, give the name of the whole collection.
 2. Read the settings on the review screen. By default you get folder and box labels for the whole collection. If these settings fit, go straight to step 5.
-3. Choose **Change which labels to make and what they show**. Box labels leave off folder information by default. Select **Include folder information** to print counts or ranges and fill those fields in the box CSV. For boxes without folders, choose **Box labels only** and keep **Leave folder information off**. Folder labels are independent of this choice.
+3. Choose **Change which labels to make and what they show**. Box labels leave off folder information by default. For a box with folders 1 through 8, select **Show folder numbers or ranges** for “Folders 1–8” or **Show the folder count** for “8 folders”. For boxes without folders, choose **Box labels only** and keep **Leave folder information off**. Folder labels are independent of this choice.
 4. For particular boxes or series, choose **Change scope or other settings**. Enter box indicators or the listed numbers for top-level groups. The generator numbers the whole collection before applying the selection, so a folder keeps its number on a partial run.
 5. Press **Enter** on **Make these labels**. Check the output paths and read any numbered notes before printing. **Change settings for this file** lets you make another selection. **Finish** closes the session.
 
@@ -46,4 +46,4 @@ Run `uv run main.py run --help` for every option, including collection identity,
 
 ## Command-line runs
 
-Use `run FILE --box-folders show` to include folder details. The default is `omit`. Scripts that need folder counts or ranges in the box CSV should pass `show` explicitly.
+Use `run FILE --box-folders range` for folder numbers or `run FILE --box-folders count` for a count. The default is `omit`. Older scripts using `show` keep the numbering-dependent behavior.

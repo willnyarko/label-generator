@@ -20,7 +20,7 @@ from typing import Literal, Optional
 
 from lrr.derive import derive_lrr
 from lrr.selection import Selection
-from models.lrr import BoxLRR, LrrBundle, NumberingScheme
+from models.lrr import LrrBundle, NumberingScheme
 from models.ycar import YcarRecord
 from notices import InputError, Notice, label_notes
 from projections.options import DEFAULT_RENDER_OPTIONS, RenderOptions
@@ -93,11 +93,10 @@ def generate(
     whole = derive_lrr(analysis.record, numbering_preference=numbering_preference, first_folder=first_folder)
     chosen = selection.apply(whole)
     opts = render_options or DEFAULT_RENDER_OPTIONS
-    boxes = chosen.boxes if opts.box_folders else [_without_folders(box) for box in chosen.boxes]
     bundle = replace(
         chosen,
         folders=chosen.folders if labels != "boxes" else [],
-        boxes=boxes if labels != "folders" else [],
+        boxes=[box.with_folder_text(opts.box_folders) for box in chosen.boxes] if labels != "folders" else [],
     )
     if not bundle.folders and not bundle.boxes:
         raise InputError("nothing-to-label", variant="selection", change_settings=True)
@@ -108,10 +107,6 @@ def generate(
     output_paths = write_outputs(bundle, output_dir, stem, opts)
 
     return PipelineResult(bundle=bundle, output_paths=output_paths, notes=label_notes(analysis.record, bundle))
-
-
-def _without_folders(box: BoxLRR) -> BoxLRR:
-    return replace(box, folder_count=None, first_folder=None, last_folder=None)
 
 
 def _output_stem(collection: str, call_number: str) -> str:

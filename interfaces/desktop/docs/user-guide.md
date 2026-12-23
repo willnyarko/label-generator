@@ -14,7 +14,7 @@ Check the folder and box counts and the sample folder titles. Under **Collection
 
 ## Make a whole or partial run
 
-1. Under **Which labels do you need?**, choose folder labels, box labels or both. **Folder text on box labels** defaults to **Leave it off**. Select **Show the folder range or count** to include those details on boxes and in the box rows. For boxes without folders, choose **Box labels only** and keep the default.
+1. Under **Which labels do you need?**, choose folder labels, box labels or both. **Folder text on box labels** defaults to **Leave it off**. Choose **Show folder numbers or ranges** for “Folders 1–8” or **Show the folder count** for “8 folders”. Either works with both numbering schemes. For boxes without folders, choose **Box labels only** and keep the default.
 2. Under **What are the labels for?**, keep the whole collection or choose boxes or top-level groups. Partial selections preserve the full collection’s folder numbering.
 3. Under **More options**, choose layout, box size, and file types as needed. The defaults make Word sheets and matching CSV rows. HTML proofs and Excel workbooks are also available.
 4. Check **Preview**, then choose **Make labels**. Read any notes above the downloads. **Note 302 — Placeholder box number** means at least one selected label uses 10001 as a placeholder. Check the source before editing or skipping a label, since a real box can also be numbered 10001.

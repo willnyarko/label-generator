@@ -35,7 +35,7 @@ from ..engine.repositories import repositories
 from ..content import add as add_content, content, say
 from ..pipeline import DEFAULT_FORMATS, FORMATS, Labels, analyze, generate, select_labels, zip_download_name
 from ..projections.html import render_box_html, render_folder_html
-from ..projections.options import BoxFormatChoice, RenderOptions
+from ..projections.options import BoxFolderText, BoxFormatChoice, RenderOptions
 from ..validation import ValidationError
 
 add_content(Path(__file__).with_name("config") / "content.toml")  # the page's wording
@@ -80,7 +80,7 @@ class GenerateRequest(BaseModel):
     folder_generation: Literal["derive", "none"] = "derive"
     folder_layout: Literal["regular", "left"] = "regular"
     box_format: BoxFormatChoice = "auto"
-    box_folder_text: Literal["show", "omit"] = "omit"
+    box_folder_text: BoxFolderText = "omit"
     collection: Optional[str] = None
     call_number: Optional[str] = None
     repository: Optional[str] = None
@@ -341,7 +341,7 @@ def create_app(
         folder_generation: Literal["derive", "none"] = "derive",
         folder_layout: Literal["regular", "left"] = "regular",
         box_format: BoxFormatChoice = "auto",
-        box_folder_text: Literal["show", "omit"] = "omit",
+        box_folder_text: BoxFolderText = "omit",
         collection: Optional[str] = None,
         call_number: Optional[str] = None,
         repository: Optional[str] = None,
@@ -357,7 +357,7 @@ def create_app(
             analysis = _analyze_session(sess, numbering_preference=numbering, first_folder=first_folder, **identity)
             bundle, _ = select_labels(
                 analysis, labels=labels, scope=scope, choices=choices,
-                folder_generation=folder_generation, omit_box_folders=box_folder_text == "omit",
+                folder_generation=folder_generation, box_folder_text=box_folder_text,
             )
         except ValidationError as exc:
             return HTMLResponse(_error_html(exc), status_code=400)

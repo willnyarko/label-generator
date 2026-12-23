@@ -34,7 +34,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--folder-layout", choices=["regular", "left"], help="left and right (default), or left only")
     parser.add_argument("--box-kind", choices=["auto", "full", "half-hollinger", "flat"],
                         help="box stock (default: match each box type)")
-    parser.add_argument("--box-folders", choices=["show", "omit"], help="include folder details on boxes (default: omit)")
+    parser.add_argument("--box-folders", choices=["omit", "range", "count", "show"], metavar="{omit,range,count}",
+                        help="omit folder details (default), show numbers or ranges (range), or show the count. Legacy show follows numbering.")
     parser.add_argument("--csv-header-rows", type=int, choices=[1, 2], help="set the header row count for an ambiguous CSV")
     return parser
 
@@ -59,7 +60,7 @@ def _validate(args, analysis: AnalysisResult, parser: argparse.ArgumentParser) -
         parser.error("--box-kind and --box-folders apply when making box labels")
     if args.labels == "boxes" and args.folder_layout:
         parser.error("--folder-layout applies when making folder labels")
-    if args.labels == "boxes" and args.box_folders != "show" and (args.numbering or args.first_folder is not None):
+    if args.labels == "boxes" and args.box_folders in (None, "omit") and (args.numbering or args.first_folder is not None):
         parser.error("folder numbering applies when the labels show folders")
     scheme = analysis.bundle.stated_scheme
     if args.numbering and scheme and args.numbering != scheme:
@@ -89,7 +90,7 @@ def run_command(argv: list[str], report: Callable[[AnalysisResult, PipelineResul
         selection = _selection(args, analysis, parser)
         output = args.output_dir or args.file.parent
         options = RenderOptions(folder_layout=args.folder_layout or "regular",
-                                box_kind=args.box_kind or "auto", box_folders=args.box_folders == "show")
+                                box_kind=args.box_kind or "auto", box_folders=args.box_folders or "omit")
         result = generate(analysis, output, labels=args.labels, selection=selection,
                           numbering_preference=args.numbering, first_folder=args.first_folder or 1,
                           render_options=options)

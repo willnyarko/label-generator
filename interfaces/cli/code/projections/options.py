@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from models.lrr import BoxFolderText
+
 FolderLayout = Literal["regular", "left"]
 BoxKind = Literal["full", "half-hollinger", "flat"]
 BoxKindChoice = Literal["auto", "full", "half-hollinger", "flat"]
@@ -14,7 +16,7 @@ BoxKindChoice = Literal["auto", "full", "half-hollinger", "flat"]
 class RenderOptions:
     folder_layout: FolderLayout = "regular"
     box_kind: BoxKindChoice = "auto"
-    box_folders: bool = False
+    box_folders: BoxFolderText | bool = "omit"
 
 
 DEFAULT_RENDER_OPTIONS = RenderOptions()

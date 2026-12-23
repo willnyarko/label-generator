@@ -56,7 +56,7 @@ def test_default_and_explicit_folder_text_match_cli_and_desktop(tmp_path):
         page = client.get("/").text
         assert 'name="boxFolderText" value="omit" checked' in page
         token = client.post("/api/analyze", files={"file": (source.name, source.read_bytes())}).json()["token"]
-        for setting in (None, "show", "omit"):
+        for setting in (None, "show", "omit", "range", "count"):
             out = tmp_path / (setting or "default")
             flags = ["--box-folders", setting] if setting else []
             subprocess.run([sys.executable, str(cli), "run", str(source), "--output-dir", str(out), *flags],
@@ -75,6 +75,60 @@ def test_default_and_explicit_folder_text_match_cli_and_desktop(tmp_path):
             rows = list(csv.DictReader(StringIO(next(b for n, b in files.items()
                                                    if n.endswith("_box_rows.csv")).decode("utf-8-sig"))))
             assert len(rows) == 1
-            assert bool(rows[0]["FOLDER_COUNT"]) == (setting == "show")
+            assert rows[0]["FOLDER_COUNT"] == ("2 folders" if setting in ("show", "count") else "")
+            assert rows[0]["FIRST_FOLDER"] == ("10" if setting == "range" else "")
+            assert rows[0]["LAST_FOLDER"] == ("11" if setting == "range" else "")
             with ZipFile(next(out.glob("*_box_labels.docx"))) as doc:
-                assert (b"2 folders" in doc.read("word/document.xml")) == (setting == "show")
+                xml = doc.read("word/document.xml").decode()
+                assert ("2 folders" in xml) == (setting in ("show", "count"))
+                assert ("Folders 10–11" in xml) == (setting == "range")
+
+
+def test_box_text_survives_preview_and_all_formats_without_renumbering():
+    import csv
+    from io import BytesIO, StringIO
+    from zipfile import ZipFile
+
+    from fastapi.testclient import TestClient
+    from lxml import html
+    from openpyxl import load_workbook
+    from label_generator.service.app import create_app
+
+    with TestClient(create_app()) as client:
+        controls = html.fromstring(client.get("/").text).xpath('//input[@name="boxFolderText"]')
+        assert [c.get("value") for c in controls] == ["omit", "range", "count"]
+        assert [c.value for c in controls if c.checked] == ["omit"]
+        for last, old_text in [("1", "8 folders"), ("9", "Folders 1–8")]:
+            csv_data = ("collection_name,call_number,repo_code,title,top_ind,child_ind\n"
+                        "Papers,MS 12,BRBL,Letters,7,1-8\n"
+                        f"Papers,MS 12,BRBL,Photos,8,{last}\n")
+            token = client.post("/api/analyze", files={"file": ("example.csv", csv_data)}).json()["token"]
+            baseline = None
+            for mode, line in [("range", "Folders 1–8"), ("count", "8 folders"), ("show", old_text), ("omit", "")]:
+                settings = dict(token=token, box_folder_text=mode, scope="boxes", choices="7")
+                preview = client.get("/api/preview", params={**settings, "side": "box"})
+                preview.raise_for_status()
+                response = client.post("/api/generate", json={**settings, "formats": ["csv", "word", "html", "excel"]})
+                response.raise_for_status()
+                files = {f["name"]: client.get(f["url"]).content for f in response.json()["files"]}
+
+                def data(suffix):
+                    return next(b for name, b in files.items() if name.endswith(suffix))
+
+                with ZipFile(BytesIO(data("_box_labels.docx"))) as doc:
+                    sheet = doc.read("word/document.xml").decode()
+                for view in (preview.text, data("_box_labels.html").decode(), sheet):
+                    assert ("Folders 1–8" in view) == (line == "Folders 1–8")
+                    assert ("8 folders" in view) == (line == "8 folders")
+                row, = csv.DictReader(StringIO(data("_box_rows.csv").decode("utf-8-sig")))
+                book = load_workbook(BytesIO(data("_box.xlsx")), read_only=True)
+                headers, values = list(book.active.values)
+                book.close()
+                assert {k: v or "" for k, v in zip(headers, values)} == row
+                with ZipFile(BytesIO(data("_folder_labels.docx"))) as doc:
+                    folders = (data("_folder_rows.csv"), doc.read("word/document.xml"), data("_folder_labels.html"))
+                if baseline is None:
+                    baseline = folders
+                assert folders == baseline
+            assert client.get("/api/preview", params=dict(token=token, box_folder_text="invalid")).status_code == 422
+            assert client.post("/api/generate", json=dict(token=token, box_folder_text="invalid")).status_code == 422
