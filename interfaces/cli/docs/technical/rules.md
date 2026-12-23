@@ -2,7 +2,7 @@
 
 - **Owner:** Will Nyarko
 - **Date(s):**
-  - Updated: 2026-11-24
+  - Updated: 2026-12-22
 - **Description:** The rules the label generator applies between reading an input and writing labels: identity, hierarchies, choices, containerization, what gets labelled, output files, guarantees and notices.
 
 These are the rules the label generator applies between reading an input and writing labels. The files that implement them:
@@ -168,6 +168,12 @@ Each box goes to a label stock by its container type, unless the user chooses on
 | Avery 5163, horizontal (`flat`) | a container type beginning "flat box" whose height is above 2 inches, such as `flat box (14d 3h 18w)` |
 
 Every sheet holds two labels across.
+
+### Text placement
+
+The Avery 5161 grid starts ½ inch from the top of a US Letter page. The writer places the text inside each one-inch row. Both columns use the same top inset, including when two different folders share a left-only row. The longer side determines the inset. Up to four estimated lines get 10.8 points, five get 7.2 and six or more get 1.5. The estimate counts explicit line breaks and allows 42 characters per line. Check unusually long labels in the output.
+
+On Avery 5164 the writer moves the full text block down by up to 7.2 points using the space left after reserving the internal gaps and optional folder line. It keeps 10-point Arial and the existing 11.5-point line spacing. Avery 5163 retains its centered layout.
 
 ## E. What gets labelled
 

@@ -22,7 +22,7 @@ Check the folder and box counts and the sample folder titles. Under **Collection
 
 **Note 305 — Check folders listed on parent descriptions** means the source gives a box and folder number on a description with material listed beneath it, but no folder row matches that location. Check the physical folders before printing. You decide whether a separate label is needed. The generator continues without adding labels or changing their numbers.
 
-Folder labels use Avery 5161. Standard boxes use Avery 5164. Half Hollinger and tall flat boxes use Avery 5163, with different text orientations. Review the sheets in Word and choose actual size when printing.
+Folder labels use Avery 5161. Standard boxes use Avery 5164. Half Hollinger and tall flat boxes use Avery 5163, with different text orientations. Print a test page on plain US Letter paper at **Actual size (100%)** with **Fit to page** off. Hold it against the matching Avery sheet and compare both columns at the top and bottom. Check that long titles and their dates fit before you load label stock.
 
 ## Try a sample
 

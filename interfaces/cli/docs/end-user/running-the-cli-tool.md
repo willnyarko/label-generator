@@ -24,6 +24,8 @@ If the file cannot be used, **Choose a file** lets you try again. If your select
 
 **Note 305 — Check folders listed on parent descriptions** means the source gives a box and folder number on a description with material listed beneath it, but no folder row matches that location. Check the physical folders before printing. You decide whether a separate label is needed. The generator continues without adding labels or changing their numbers.
 
+Print a test page on plain US Letter paper at **Actual size (100%)** with **Fit to page** off. Hold it against the matching Avery sheet and compare both columns at the top and bottom. Check that long titles and their dates fit before you load label stock.
+
 ## Repeatable runs
 
 Use `run` to supply the choices in advance. To try it, save the following as `example.csv` in the CLI’s `code` directory. It describes two folders in box 7.
