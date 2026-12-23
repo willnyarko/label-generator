@@ -1,0 +1,154 @@
+name: Desktop release checks
+on:
+  workflow_dispatch:
+    inputs:
+      create_draft:
+        description: Use the release key and create a draft from an existing version tag
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'willnyarko/label-generator' && (!inputs.create_draft || github.ref_type == 'tag')
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.create_draft && 'desktop-release' || 'desktop-test' }}
+    defaults:
+      run:
+        working-directory: interfaces/desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+      - name: Test the desktop app
+        run: |
+          python -m pip install '.[dev]'
+          python -m pytest
+      - name: Select the release identity
+        env:
+          DRAFT: ${{ inputs.create_draft }}
+          PUBLIC_KEY: ${{ vars.LABEL_GENERATOR_UPDATE_PUBLIC_KEY }}
+        run: |
+          tag="v$(python -c 'from label_generator_desktop import __version__; print(__version__)')"
+          echo "DESKTOP_TAG=$tag" >> "$GITHUB_ENV"
+          if [[ "$DRAFT" == true ]]; then
+            if [[ "$GITHUB_REF" != "refs/tags/$tag" || ! "$PUBLIC_KEY" =~ ^[0-9a-f]{64}$ ]]; then
+              echo "A matching release tag and the desktop verification key are required." >&2
+              exit 1
+            fi
+          else
+            umask 077
+            PUBLIC_KEY=$(python - <<'PY'
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+          import os, pathlib
+          key = Ed25519PrivateKey.generate()
+          (pathlib.Path(os.environ["RUNNER_TEMP"]) / "test-key").write_text(key.private_bytes_raw().hex())
+          print(key.public_key().public_bytes_raw().hex())
+          PY
+            )
+          fi
+          echo "UPDATE_KEY=$PUBLIC_KEY" >> "$GITHUB_ENV"
+      - name: Assemble and inspect all five packages
+        run: |
+          python packaging/assemble.py --zip --out dist --update-public-key "$UPDATE_KEY" \
+            --target windows-x64 --target macos-arm64 --target macos-x64 \
+            --target linux-x64 --target linux-arm64
+          for target in windows-x64 macos-arm64 macos-x64 linux-x64 linux-arm64; do
+            extra=()
+            if [[ "$target" == linux-x64 ]]; then extra+=(--live); fi
+            python packaging/verify.py --payload "dist/staging-$target" --target="$target" "${extra[@]}"
+          done
+      - name: Sign the desktop manifest
+        env:
+          DRAFT: ${{ inputs.create_draft }}
+          LABEL_GENERATOR_SIGNING_KEY: ${{ inputs.create_draft && secrets.LABEL_GENERATOR_SIGNING_KEY || '' }}
+        run: |
+          if [[ "$DRAFT" != true ]]; then
+            LABEL_GENERATOR_SIGNING_KEY=$(cat "$RUNNER_TEMP/test-key")
+            export LABEL_GENERATOR_SIGNING_KEY
+            rm "$RUNNER_TEMP/test-key"
+          fi
+          python packaging/release_manifest.py --out dist --tag "$DESKTOP_TAG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-packages
+          path: |
+            interfaces/desktop/dist/label-generator-*.zip
+            interfaces/desktop/dist/latest.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  verify:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: windows-x64, runner: windows-2025}
+          - {target: macos-arm64, runner: macos-15}
+          - {target: macos-x64, runner: macos-15-intel}
+          - {target: linux-x64, runner: ubuntu-24.04}
+          - {target: linux-arm64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-packages
+          path: dist
+      - name: Exercise failed startup, retry, activation and offline relaunch
+        run: python interfaces/desktop/packaging/verify_update.py --out dist --target=${{ matrix.target }}
+      - name: Build and open the Windows launcher
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install pyinstaller
+          python -m PyInstaller --onefile --windowed --name label-generator-desktop --add-data "dist/label-generator-windows-x64.zip;." interfaces/desktop/packaging/windows_launcher.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $p = Start-Process -FilePath dist/label-generator-desktop.exe -ArgumentList '--version' -Wait -PassThru
+          exit $p.ExitCode
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: windows-launcher
+          path: dist/label-generator-desktop.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  draft:
+    if: inputs.create_draft && github.ref_type == 'tag'
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create a draft for manual review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
+            --title "Label Generator $GITHUB_REF_NAME" \
+            --notes-file interfaces/desktop/packaging/release-notes.txt \
+            dist/latest.json dist/label-generator-desktop.exe \
+            dist/label-generator-{windows-x64,macos-arm64,macos-x64,linux-x64,linux-arm64}.zip
