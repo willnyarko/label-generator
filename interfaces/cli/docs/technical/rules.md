@@ -42,6 +42,10 @@ flowchart LR
     ID --> LABELS[Every label]
 ```
 
+### Spreadsheet titles
+
+For label output, `Notes for <title>Workshop</title>` becomes “Notes for Workshop”. Yale Custom accepts either case for the tags and keeps literal ampersands. ArchivesSpace native expects lowercase tags and decodes XML escapes in marked fields. If any marked title is blank after decoding, or if the markup is malformed, nested or unsupported, the entire field stays visible as supplied. The spreadsheet stays unchanged.
+
 ## B. Hierarchies
 
 Every folder has a place in the hierarchy of its collection. The program keeps the full chain of ancestors above each terminal component, outermost first, and each link holds the ancestor's title. EAD and ArchivesSpace allow nesting up to twelve levels, and the EAD reader follows components to that depth.
