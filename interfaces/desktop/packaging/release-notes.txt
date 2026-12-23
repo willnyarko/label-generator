@@ -1,4 +1,6 @@
-Choose folder numbers, ranges or counts on box labels. Folder details stay off by default.
-Review numbered parent folders that may need a separate label.
-Folder and full-size box labels have more space above the text.
-Check for desktop updates from the app.
+Install Label Generator 2.1.0 manually once. Then use Check for updates in the desktop app. The command-line tool updates separately.
+
+- Box labels omit folder details by default. You can show numbers or ranges (Folders 1–8) or a count (8 folders).
+- Note 305 flags unmatched folders on parent descriptions for review. It adds no labels.
+- Folder and full-size box labels have more space above the text.
+- Labels show spreadsheet titles as plain text. Blank or malformed title tags leave the full field visible for review.
