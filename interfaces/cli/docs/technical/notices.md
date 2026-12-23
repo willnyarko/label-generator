@@ -32,6 +32,7 @@ The printed heading uses a readable title, such as **Note 302 — Placeholder bo
 | `302 missing-box` | note | `notices.py` | A generated label uses an assigned placeholder box. Note 302 is shown once. A source-supplied `10001` retains its ordinary meaning. |
 | `303 missing-identity` | note | `notices.py` | A collection name, call number, or both were unavailable. The note identifies the placeholder text used on the labels. |
 | `304 no-repository` | note | `notices.py` | A generated box label needs a repository and none was supplied: an EAD file names none, or a spreadsheet's resource URI points to a repository missing from `config/repositories.json`, and nobody picked one. The box labels show "Repository unavailable". |
+| `305 parent-folder` | note | `notices.py` | A parent description explicitly names a numbered folder with no matching box and folder row in the full collection. One note groups the affected locations in the selected boxes or top-level groups. |
 
 Update this table when the notice keys in `config/content.toml` change.
 

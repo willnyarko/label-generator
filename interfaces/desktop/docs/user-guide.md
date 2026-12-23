@@ -20,6 +20,8 @@ Check the folder and box counts and the sample folder titles. Under **Collection
 4. Check **Preview**, then choose **Make labels**. Read any notes above the downloads. **Note 302 — Placeholder box number** means at least one selected label uses 10001 as a placeholder. Check the source before editing or skipping a label, since a real box can also be numbered 10001.
 5. Choose **Download all** to save a ZIP, or save individual files. Extract the ZIP before opening the Word sheets. Save each run you want to keep before changing settings or closing the app.
 
+**Note 305 — Check folders listed on parent descriptions** means the source gives a box and folder number on a description with material listed beneath it, but no folder row matches that location. Check the physical folders before printing. You decide whether a separate label is needed. The generator continues without adding labels or changing their numbers.
+
 Folder labels use Avery 5161. Standard boxes use Avery 5164. Half Hollinger and tall flat boxes use Avery 5163, with different text orientations. Review the sheets in Word and choose actual size when printing.
 
 ## Try a sample

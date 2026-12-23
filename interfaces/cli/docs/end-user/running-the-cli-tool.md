@@ -22,6 +22,8 @@ By default the outputs go beside the input. If you picked a file from the Downlo
 
 If the file cannot be used, **Choose a file** lets you try again. If your selection produces no labels, use **Change settings**. **Note 302 — Placeholder box number** means at least one generated label uses `10001` as a placeholder. Check those labels against the source before printing. A genuine box numbered `10001` can also occur in the collection.
 
+**Note 305 — Check folders listed on parent descriptions** means the source gives a box and folder number on a description with material listed beneath it, but no folder row matches that location. Check the physical folders before printing. You decide whether a separate label is needed. The generator continues without adding labels or changing their numbers.
+
 ## Repeatable runs
 
 Use `run` to supply the choices in advance. To try it, save the following as `example.csv` in the CLI’s `code` directory. It describes two folders in box 7.

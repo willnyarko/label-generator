@@ -324,3 +324,34 @@ def test_guide_examples_keep_folder_numbers_and_export_defaults(filename):
                 rows = list(csv.DictReader(StringIO(archive.read(folder_name).decode("utf-8-sig"))))
                 assert [r["FOLDER TITLE"] for r in rows] == titles
                 assert (rows[-1]["BOX"], rows[-1]["FOLDER"]) == ("8", "12")
+
+
+def test_parent_folder_warning_survives_box_selection_and_never_prints():
+    sheet = """depth,title,top_ind,child_ind
+1,Correspondence,97,1818
+2,Letter A,,
+2,Letter B,,
+1,Other folder,97,1817
+1,Other box,98,1818
+"""
+    with TestClient(create_app()) as client:
+        token = upload(client, sheet).json()["token"]
+        for box, labels, expected in [("97", "boxes", True), ("98", "both", False), ("97", "folders", True)]:
+            options = dict(token=token, scope="boxes", choices=box, labels=labels)
+            result = client.post("/api/generate", json={**options, "formats": ["word", "html", "csv"]})
+            result.raise_for_status()
+            data = result.json()
+            assert "302" not in {note["code"] for note in data["warnings"]}
+            review = [note for note in data["warnings"] if note["code"] == "305"]
+            assert len(review) == int(expected)
+            if expected:
+                assert "Box 97, Folder 1818" in review[0]["message"]
+                assert "2 child descriptions" in review[0]["message"] and review[0]["fix"]
+            assert data["files"]
+            for item in data["files"]:
+                output = client.get(item["url"])
+                output.raise_for_status()
+                if item["name"].endswith((".html", ".csv")):
+                    assert "Note 305" not in output.text
+                    if box == "97":
+                        assert "1818" not in output.text

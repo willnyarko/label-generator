@@ -111,6 +111,12 @@ Each physical folder takes one label: rows that name the same folder in the same
 | `folder_dates` | the component's first date; `Date unavailable` when it has none |
 | `ancestors` | the ancestor titles above, outermost first |
 
+### Parent folder review
+
+A parent description can name a box and folder while the descriptions beneath it supply the label rows. Note 305 compares each explicit parent assignment with the whole collection after numbering and deduplication. A match anywhere in the collection counts, including a number assigned by the generator. A placeholder box cannot satisfy a physical assignment.
+
+The check accepts a single folder number with an optional letter suffix, preserving leading zeros. It follows EAD container links, or uses the only explicit box on the same description if there is no link. It skips ambiguous links, ranges, unnumbered folders and spreadsheet indicators explicitly typed as other containers. A box or top-level selection filters the findings. Label type and box text never hide or create a finding. The check leaves terminal selection, rows and numbering unchanged.
+
 ### Folder numbering
 
 The program settles the numbering scheme in this order:
@@ -217,7 +223,7 @@ flowchart LR
     end
     READ --> LABEL
     subgraph LABEL[3xx Making the labels]
-        L[301 to 304]
+        L[301 to 305]
     end
     LABEL --> OUT[Label files]
 ```

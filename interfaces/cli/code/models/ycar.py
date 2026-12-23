@@ -53,6 +53,12 @@ class Container:
     kind: str
     indicator: str
     type: Optional[str] = None
+    # EAD can link each folder to a particular box on the same description.
+    container_id: Optional[str] = None
+    parent_id: Optional[str] = None
+    # A spreadsheet can explicitly type a top or child indicator as something
+    # other than the box or folder role used for label generation.
+    declared_kind: Optional[str] = None
 
 
 @dataclass
