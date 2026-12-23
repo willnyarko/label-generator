@@ -2,9 +2,27 @@
 
 ## Open the app
 
-Extract the package for your computer into a folder you can keep. On Windows, open **label-generator-desktop.exe**. In a staff package it is inside **desktop**. If you downloaded the standalone Windows runtime ZIP, extract it and open **Label Generator.bat** instead. On an Intel or Apple silicon Mac, open **Label Generator.app**. On Linux x64 or ARM64, run **label-generator** from the extracted **Label Generator** folder. Use the same launcher or a shortcut to it each time.
+Install **Label Generator 2.1.0** manually once to receive future updates in the app. If you have an older copy, save your labels, close the app and keep that copy in a separate folder until the new one works.
 
-Your collection files are processed on your computer. If the native window cannot open, the app opens the same controls in your default browser.
+Use the download your unit provides or go to [Label Generator releases](https://github.com/willnyarko/label-generator/releases). For **v2.1.0**, choose one file under **Assets**. Skip `latest.json` and the source code archives.
+
+| Computer | Download | How to open it |
+| --- | --- | --- |
+| Windows x64 | `label-generator-desktop.exe` | Save the EXE in a folder you can keep and double-click it. |
+| Mac with Apple silicon | `label-generator-macos-arm64.zip` | Extract the ZIP and open `Label Generator.app`. |
+| Mac with Intel processor | `label-generator-macos-x64.zip` | Extract the ZIP and open `Label Generator.app`. |
+| Linux x64 (x86_64) | `label-generator-linux-x64.zip` | Extract the ZIP and run `./label-generator` inside the `Label Generator` folder. |
+| Linux ARM64 (aarch64) | `label-generator-linux-arm64.zip` | Extract the ZIP and run `./label-generator` inside the `Label Generator` folder. |
+
+On Windows, look for an x64 processor under **Settings > System > About > System type**. On a Mac, open the Apple menu and choose [About This Mac](https://support.apple.com/en-us/116943). Look for **Chip** (Apple silicon) or **Processor** (Intel).
+
+The Mac app requires macOS 11 or later. On Linux, run `uname -m` to match your processor to the table.
+
+**Windows ZIPs.** The desktop EXE works on its own. If it came inside a staff ZIP, choose **Extract All** before opening the EXE. The updater uses `label-generator-windows-x64.zip`. If you received that ZIP on its own, extract it in full, keep the folder together and open `Label Generator.bat`.
+
+**If a security warning appears or the app is blocked**, stop and contact IT. Windows may flag an unknown publisher. The Mac app is unnotarized. Report the file name, operating system and warning text without collection details. Leave security settings in place.
+
+At the bottom of the window, look for **Label Generator 2.1.0** and **Check for updates**. Keep the app in place and use the same launcher or a shortcut to it. If the app opens in your browser, you can use the same controls there. Your collection files stay on your computer.
 
 ## Choose a file and check its contents
 
@@ -32,8 +50,10 @@ The [EAD2002](../examples/example-ead2002.xml), [EAD3](../examples/example-ead3.
 
 ## Install an update
 
-Releases check GitHub in the background when you open the app. You can also choose **Check for updates** in the footer. The notice shows your version, the available version and what changed. Choose **Remind me later** to keep working until your next launch or manual check.
+The desktop app checks GitHub when you open it. You can also choose **Check for updates** at the bottom of the window. The notice shows the current version, the new version and what changed.
 
-Save any labels you want to keep before choosing **Install and restart**. The app downloads and checks the right package for your computer. Your session closes during restart. Check the version in the footer when the app reopens.
+1. To keep working, choose **Remind me later**.
+2. Save your labels before choosing **Install and restart**. The app checks the download against the signed update information and restarts with an empty session.
+3. Check the version at the bottom when the window reopens. If the update fails to start, the previous working version reopens. After an interruption, open your usual launcher or shortcut.
 
-Keep using the same launcher. If the new version cannot open, the last working version returns. After an interruption, reopen your usual shortcut. You can still make labels offline. Older copies without this update channel need a one-time manual replacement. The command-line tool updates separately.
+You can make labels offline. Desktop updates leave the guided command-line tool unchanged.

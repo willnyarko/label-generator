@@ -1,11 +1,13 @@
 # Label Generator desktop app
 
+[Choose your download and open the app](docs/user-guide.md#open-the-app). If you have an older copy, install 2.1.0 manually once. For later desktop releases, use [Check for updates](docs/user-guide.md#install-an-update).
+
 1. Open Label Generator. Drop an EAD2002 or EAD3 finding aid, or an ArchivesSpace-native or Yale-custom bulk import CSV, into the window.
 2. Check the collection name and call number. Choose folder labels, box labels, or both. Use the whole collection or select the boxes or series you need. A selection keeps the folder numbers from the full collection.
 3. Review the label preview and choose **Make labels**. Read any notes before printing.
 4. Choose **Download all** and extract the ZIP. The default download includes Word label sheets for printing and CSV rows for checking the label data.
 
-For platform launchers, label stock, a worked example, and in-app updates, see the [desktop user guide](docs/user-guide.md).
+See the [desktop user guide](docs/user-guide.md) for label stock, print settings and a worked example.
 
 ## Run from source
 
