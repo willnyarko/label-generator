@@ -4,38 +4,65 @@ The desktop app uses [GitHub Releases](https://github.com/willnyarko/label-gener
 
 ## Release identity
 
-Use a persistent Ed25519 key pair dedicated to this application. Generate it in a trusted key management environment using a standard [Ed25519 implementation](https://cryptography.io/en/latest/hazmat/primitives/asymmetric/ed25519/). Back up the key securely before distributing the first build. The feed cannot introduce a replacement key. Changing it requires a coordinated migration or a new manual installation.
+Sign production updates on the maintainer’s local machine. Use one persistent [Ed25519 key pair](https://cryptography.io/en/latest/hazmat/primitives/asymmetric/ed25519/) for all Label Generator desktop targets and versions.
 
-In the GitHub.com repository, protect the `desktop-release` environment with review and release tag restrictions. Configure the following values for it. Leave the `desktop-test` environment free of production credentials.
+- Keep the private key encrypted outside the project and release folders. Before first distribution, check that an encrypted recovery copy yields the same public key. The feed cannot replace a lost key. A change requires a coordinated migration or a new trusted manual installation.
+- Give the builder only `LABEL_GENERATOR_UPDATE_PUBLIC_KEY`, the 32-byte public key as 64 lowercase hex characters. Each build embeds it to verify updates.
+- Unlock the private key only for the local signing command below. Keep it out of GitHub, source files, arguments, shell history, logs and release assets. Never set a production signing secret in Actions.
 
-| Setting | Value |
-| --- | --- |
-| Actions variable `LABEL_GENERATOR_UPDATE_PUBLIC_KEY` | Raw 32-byte public key as 64 lowercase hex characters. The assembler embeds it in each build. |
-| Actions secret `LABEL_GENERATOR_SIGNING_KEY` | Matching 32-byte private seed as 64 hex characters. Only the manifest signing step reads this secret. |
-
-Keep private keys out of the repository, build arguments, logs and release assets. Protect tags and review the workflow and build inputs before authorizing signing. The manifest signature authenticates subsequent updates. The first download still needs a trusted distribution path. Windows code signing and macOS signing and notarization are separate from this process.
+The signature covers update metadata and the five ZIP hashes. The Windows first-install EXE is outside the manifest. Review the first download path, Windows code signing, macOS signing and notarization separately.
 
 ## Check a candidate
 
-1. Keep the three-part version in `pyproject.toml`, `label_generator/__init__.py` and `label_generator_desktop/__init__.py` identical. Increase it for each stable desktop release. Write brief, public release notes in [release-notes.txt](release-notes.txt).
-2. In the public checkout, run **Desktop release checks** from `.github/workflows/release-desktop.yml` manually with **create_draft** off. The workflow generates a temporary test key. Discard those builds after testing.
-3. The workflow tests the desktop code, assembles all five ZIPs and checks their contents and binary architectures. [release_manifest.py](release_manifest.py) checks each runtime record and signs the application name, version, notes, release URL, filenames and SHA-256 digests as one unit.
-4. [verify_update.py](verify_update.py) runs against each target on its [GitHub-hosted runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). It simulates an older installation in a temporary profile and uses a local signed manifest. It withholds confirmation on purpose, waits for rollback, then retries, confirms and reopens offline through the original launcher. Windows also builds the self-extracting launcher and runs its version command.
-5. Check the actual installed window, first-launch permissions, file saving and restart on representative machines. The automated test exercises the local service in browser mode.
+1. Keep the three-part version in `pyproject.toml`, `label_generator/__init__.py` and `label_generator_desktop/__init__.py` identical. Increase it for each stable release and review the public [release notes](release-notes.txt).
+2. Manually run [Desktop release checks](https://github.com/willnyarko/label-generator/actions/workflows/release-desktop.yml) on GitHub.com for the reviewed revision. The workflow takes no release inputs. It generates a disposable key in memory, builds five test ZIPs and signs a test manifest. It has read-only repository access and cannot create a draft or publish.
+3. Check that all five [platform jobs](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) pass, including the Windows launcher check. The `desktop-test-packages` artifact is for these jobs only. Never reuse it for distribution.
 
-To repeat the installation test locally, put the signed `latest.json` and matching ZIP together in a temporary directory. From the desktop directory on the target computer, run the following command with Python 3.12. Allow several minutes for the intentional startup timeout.
+## Build the release files
+
+Use the same reviewed source in `interfaces/desktop` with Python 3.12 and `uv` on PATH. Set `LABEL_GENERATOR_UPDATE_PUBLIC_KEY` to the production public key. Run the tests and [assemble](assemble.py) all five targets into a fresh output directory.
+
+```sh
+python -m pip install '.[dev]'
+python -m pytest
+python packaging/assemble.py --zip --out dist --update-public-key "$LABEL_GENERATOR_UPDATE_PUBLIC_KEY" \
+  --target windows-x64 --target macos-arm64 --target macos-x64 \
+  --target linux-x64 --target linux-arm64
+```
+
+Inspect each payload with `python packaging/verify.py --payload dist/staging-TARGET --target TARGET`, substituting the target name in both places. Add `--live` only on a matching host. Finish any platform signing that affects the bundles before finalizing the ZIPs.
+
+On Windows, use the same source revision and place the exact final Windows ZIP in `interfaces/desktop/dist/`. From `interfaces/desktop`, build the first-install EXE and check its exit code.
+
+```powershell
+python -m pip install pyinstaller
+python -m PyInstaller --onefile --windowed --name label-generator-desktop --add-data "dist/label-generator-windows-x64.zip;." packaging/windows_launcher.py
+if ($LASTEXITCODE) { throw "Launcher build failed" }
+$p = Start-Process -FilePath dist/label-generator-desktop.exe -ArgumentList '--version' -Wait -PassThru
+if ($p.ExitCode) { throw "Launcher version check failed" }
+```
+
+## Sign and verify locally
+
+On the local signing machine, put all five final ZIPs in the desktop project’s fresh `dist/` directory. Supply `LABEL_GENERATOR_SIGNING_KEY` only in the environment of the following process. The [signer](release_manifest.py) expects the decrypted 32-byte private seed as 64 hex characters. Use the intended version tag in place of the example below. This command creates no Git tag or release.
+
+```sh
+python packaging/release_manifest.py --out dist --tag v2.1.0
+```
+
+The signer checks each package’s version, target, channel and embedded key, signs the manifest, verifies the signature and writes `latest.json`. Keep the ZIPs unchanged. If a build changes, repeat signing and verification with a fresh candidate.
+
+On each matching system, put the signed manifest and its corresponding final ZIP together. From `interfaces/desktop`, repeat this [installation test](verify_update.py) for each target, substituting its name.
 
 ```sh
 python packaging/verify_update.py --out /path/to/candidate --target macos-arm64
 ```
 
-For manual assembly, install `.[dev]` and have `uv` on PATH. Use [assemble.py](assemble.py) with `--zip --out dist --update-public-key "$LABEL_GENERATOR_UPDATE_PUBLIC_KEY"` and repeat `--target` for each target below. Use a fresh output directory. Inspect each payload with `python packaging/verify.py --payload dist/staging-TARGET --target TARGET`. Add `--live` only on a matching host. In a separate signing step with the private seed supplied through the environment, run `python packaging/release_manifest.py --out dist --tag v2.1.0` using the candidate's tag.
+Allow several minutes for the intentionally failed startup, rollback, retry and offline relaunch. The test runs in browser mode. Check the actual installed window, first-launch permissions, file saving and restart separately on each platform.
 
 ## Prepare and publish a release
 
-For an approved version, run **Desktop release checks** on its existing `vX.Y.Z` tag with **create_draft** on. The tag must match the desktop version. Only a successful run on every target can create a draft. The workflow never publishes it.
-
-Review the notes and exactly seven assets before publishing a stable desktop release as **Latest**.
+After approval for the tag and draft, tag the exact tested revision with the matching `vX.Y.Z`. Create a draft manually in [GitHub Releases](https://github.com/willnyarko/label-generator/releases) for that tag. Use the reviewed notes and upload only the seven files below. Download them again and compare each file with the tested local original, including the EXE. Publish the verified stable release as **Latest** only after approval.
 
 | Asset | Purpose |
 | --- | --- |

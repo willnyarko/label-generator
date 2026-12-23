@@ -23,12 +23,8 @@ The `label_generator` package contains the label engine, file writers, and windo
 
 From this directory, run `python3 packaging/assemble.py --target macos-arm64 --zip` for an Apple silicon build. Other targets are `macos-x64`, `windows-x64`, `linux-x64`, and `linux-arm64`. The assembler uses uv to bundle Python and the app dependencies. For example, check the Apple silicon package on an Apple silicon Mac with `python3 packaging/verify.py --payload dist/staging-macos-arm64 --target macos-arm64 --live`.
 
-For updates through GitHub Releases, follow the [release guide](packaging/RELEASING.md). Build all five targets with the public verification key. An ordinary development ZIP has no public update channel.
+For GitHub Releases, follow the [desktop release guide](packaging/RELEASING.md). GitHub Actions rehearses updates with a disposable key. For production, build fresh ZIPs for all five targets with the public verification key, [sign the manifest locally](packaging/RELEASING.md#sign-and-verify-locally) and manually upload the tested files to a draft. An ordinary development ZIP has no public update channel.
 
-For the Windows executable that users run, assemble the Windows x64 update ZIP first. From its output directory, run Windows Python 3.12 with PyInstaller:
-
-```powershell
-python -m PyInstaller --onefile --windowed --name label-generator-desktop --add-data "label-generator-windows-x64.zip;." PATH_TO_DESKTOP/packaging/windows_launcher.py
-```
+Use the final Windows ZIP to [build and check the Windows launcher](packaging/RELEASING.md#build-the-release-files) with PyInstaller.
 
 Distribute `dist/label-generator-desktop.exe` for first installation on Windows. The executable unpacks its embedded runtime into local app data and uses the update settings from that package. The signed manifest names the Windows runtime ZIP for subsequent updates.
